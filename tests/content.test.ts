@@ -45,6 +45,12 @@ describe("portada de Vector Bikes", () => {
     expect(layout).toContain('"@type": "FAQPage"');
     // Una entidad por sucursal, con @id estable.
     expect(layout).toContain('"@id": new URL(`/sucursales#${branch.comuna.toLowerCase()}`');
+    // Migas: el único schema que cambia cómo se ve el resultado en Google.
+    expect(layout).toContain('"@type": "BreadcrumbList"');
+    // El catálogo se deriva de SERVICE_PRICES, nunca se escribe a mano: si alguien lo
+    // reemplaza por precios literales, se desincroniza de la tabla de /servicios.
+    expect(layout).toContain("SERVICE_PRICES.flatMap(");
+    expect(layout).not.toMatch(/"price": "\d+"/);
     expect(read("src/pages/index.astro")).toContain("export const prerender = true;");
   });
 

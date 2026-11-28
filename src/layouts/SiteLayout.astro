@@ -10,7 +10,15 @@ import "@fontsource/ibm-plex-mono/latin-400.css";
 import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url";
 import michromaLatin from "@fontsource/michroma/files/michroma-latin-400-normal.woff2?url";
 import monoLatin from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
-import { BOOKING_URL, BRANCHES, GA4_MEASUREMENT_ID, VECTOR_BIKES_SITE } from "../content/site.ts";
+import {
+  BOOKING_URL,
+  BRANCHES,
+  BREADCRUMB_LABELS,
+  GA4_MEASUREMENT_ID,
+  SERVICE_PRICES,
+  VECTOR_BIKES_SITE,
+} from "../content/site.ts";
+import { grossOfNet } from "../lib/format.ts";
 import "../styles/site.css";
 
 interface Props {
@@ -69,6 +77,9 @@ const branchNodes = BRANCHES.filter((branch) => !branch.opensIn).map((branch) =>
   email: VECTOR_BIKES_SITE.email,
   telephone: branch.phone,
   priceRange: "$$",
+  description: `Taller de mecánica de bicicletas de precisión en ${branch.streetAddress}, ${branch.comuna}.`,
+  paymentAccepted: "Efectivo, Transferencia, Tarjeta de crédito, Tarjeta de débito",
+  currenciesAccepted: "CLP",
   address: {
     "@type": "PostalAddress",
     streetAddress: branch.streetAddress,
@@ -90,11 +101,90 @@ const branchNodes = BRANCHES.filter((branch) => !branch.opensIn).map((branch) =>
     ? { areaServed: VECTOR_BIKES_SITE.pickupComunas.map((name) => ({ "@type": "City", name })) }
     : {}),
 }));
+/**
+ * Migas: el único schema de esta lista que cambia cómo se ve el resultado en Google
+ * (reemplaza la URL cruda por la ruta). La portada es la raíz y no lleva.
+ */
+const breadcrumbLabel = BREADCRUMB_LABELS[path];
+const breadcrumbNodes = breadcrumbLabel
+  ? [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Inicio", item: new URL("/", Astro.site).href },
+          { "@type": "ListItem", position: 2, name: breadcrumbLabel, item: canonical },
+        ],
+      },
+    ]
+  : [];
+
+/**
+ * Catálogo derivado de `SERVICE_PRICES`, no escrito a mano, para que no se desincronice
+ * cuando cambie un precio. Solo entran los servicios con precio: un `Offer` sin `price`
+ * es peor que no declararlo. Los precios van en bruto, que es lo que paga el cliente.
+ */
+const pricedServices = SERVICE_PRICES.flatMap((service) => {
+  const gross = Object.values(service.prices)
+    .filter((net): net is number => typeof net === "number")
+    .map(grossOfNet);
+  if (gross.length === 0) return [];
+  return [{ name: service.name, min: Math.min(...gross), max: Math.max(...gross) }];
+});
+
+const offerCatalogNodes =
+  path === "/servicios" && pricedServices.length > 0
+    ? [
+        {
+          "@type": "OfferCatalog",
+          name: "Servicios de mantención de bicicletas",
+          itemListElement: pricedServices.map((service) => ({
+            "@type": "Offer",
+            itemOffered: { "@type": "Service", name: service.name },
+            priceCurrency: "CLP",
+            ...(service.min === service.max
+              ? { price: String(service.min) }
+              : {
+                  priceSpecification: {
+                    "@type": "PriceSpecification",
+                    minPrice: String(service.min),
+                    maxPrice: String(service.max),
+                    priceCurrency: "CLP",
+                    valueAddedTaxIncluded: true,
+                  },
+                }),
+          })),
+        },
+      ]
+    : [];
+
+/** El retiro a domicilio es el servicio más diferenciador y hoy no está declarado. */
+const pickupProvider = branchNodes[0];
+const pickupNodes =
+  path === "/" && pickupProvider
+    ? [
+        {
+          "@type": "Service",
+          name: "Retiro y devolución de bicicleta a domicilio",
+          provider: { "@id": pickupProvider["@id"] },
+          areaServed: VECTOR_BIKES_SITE.pickupComunas.map((name) => ({ "@type": "City", name })),
+          offers: {
+            "@type": "Offer",
+            price: String(VECTOR_BIKES_SITE.islandShop.pickupFeeClp),
+            priceCurrency: "CLP",
+            description: "Incluye ir a buscar la bicicleta y devolverla.",
+          },
+        },
+      ]
+    : [];
+
 // `<` escapado: el JSON va dentro de un <script> y no debe poder cerrarlo.
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
     ...branchNodes,
+    ...breadcrumbNodes,
+    ...offerCatalogNodes,
+    ...pickupNodes,
     ...(path === "/"
       ? [
           {

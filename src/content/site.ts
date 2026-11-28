@@ -203,6 +203,13 @@ export const VECTOR_BIKES_SITE = {
     "Usamos tus datos solo para gestionar tu reserva y contactarte sobre tu bicicleta. Escríbenos a info@vectorbikes.cl para revisarlos o eliminarlos.",
 } as const;
 
+/** Nombre de cada página para el `BreadcrumbList`; la portada es la raíz y no lleva entrada. */
+export const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
+  "/servicios": "Servicios y precios",
+  "/sucursales": "Sucursales",
+  "/privacidad": "Aviso de privacidad",
+};
+
 export const BOOKING_URL = "https://llave15.cl/vector-bikes/reservar";
 
 /**
