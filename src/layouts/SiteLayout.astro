@@ -18,6 +18,7 @@ import {
   SERVICE_PRICES,
   VECTOR_BIKES_SITE,
 } from "../content/site.ts";
+import { priceAppliesTo } from "../lib/catalog.ts";
 import { grossOfNet } from "../lib/format.ts";
 import "../styles/site.css";
 
@@ -61,6 +62,29 @@ const ga4Snippet = ga4Id
   : "";
 
 /**
+ * Catálogo derivado de `SERVICE_PRICES`, no escrito a mano, para que no se desincronice
+ * cuando cambie un precio. Solo entran los servicios con precio: un `Offer` sin `price`
+ * es peor que no declararlo. Los precios van en bruto, que es lo que paga el cliente.
+ */
+const pricedServices = SERVICE_PRICES.flatMap((service) => {
+  const gross = Object.values(service.prices)
+    .filter((net): net is number => typeof net === "number")
+    .map(grossOfNet);
+  if (gross.length === 0) return [];
+  return [
+    {
+      name: service.name,
+      min: Math.min(...gross),
+      max: Math.max(...gross),
+      appliesTo: priceAppliesTo(service.prices),
+    },
+  ];
+});
+
+const hasCatalog = path === "/servicios" && pricedServices.length > 0;
+const catalogId = new URL("/servicios#catalogo", Astro.site).href;
+
+/**
  * Una entidad `BicycleStore` por sucursal, con `@id` estable para poder referenciarla
  * desde otros nodos. `BicycleStore` es el tipo específico del rubro; `LocalBusiness`
  * genérico desaprovecha la señal. El retiro a domicilio (`areaServed`) solo aplica a
@@ -74,6 +98,7 @@ const branchNodes = BRANCHES.filter((branch) => !branch.opensIn).map((branch) =>
   branchCode: branch.name,
   url: new URL("/", Astro.site).href,
   image: ogImage,
+  logo: ogImage,
   email: VECTOR_BIKES_SITE.email,
   telephone: branch.phone,
   priceRange: "$$",
@@ -100,7 +125,10 @@ const branchNodes = BRANCHES.filter((branch) => !branch.opensIn).map((branch) =>
   ...(branch.comuna === VECTOR_BIKES_SITE.locality
     ? { areaServed: VECTOR_BIKES_SITE.pickupComunas.map((name) => ({ "@type": "City", name })) }
     : {}),
+  // Sin este enlace el catálogo queda como un nodo suelto: nada dice de quién son las ofertas.
+  ...(hasCatalog ? { hasOfferCatalog: { "@id": catalogId } } : {}),
 }));
+
 /**
  * Migas: el único schema de esta lista que cambia cómo se ve el resultado en Google
  * (reemplaza la URL cruda por la ruta). La portada es la raíz y no lleva.
@@ -118,53 +146,44 @@ const breadcrumbNodes = breadcrumbLabel
     ]
   : [];
 
-/**
- * Catálogo derivado de `SERVICE_PRICES`, no escrito a mano, para que no se desincronice
- * cuando cambie un precio. Solo entran los servicios con precio: un `Offer` sin `price`
- * es peor que no declararlo. Los precios van en bruto, que es lo que paga el cliente.
- */
-const pricedServices = SERVICE_PRICES.flatMap((service) => {
-  const gross = Object.values(service.prices)
-    .filter((net): net is number => typeof net === "number")
-    .map(grossOfNet);
-  if (gross.length === 0) return [];
-  return [{ name: service.name, min: Math.min(...gross), max: Math.max(...gross) }];
-});
-
-const offerCatalogNodes =
-  path === "/servicios" && pricedServices.length > 0
-    ? [
-        {
-          "@type": "OfferCatalog",
-          name: "Servicios de mantención de bicicletas",
-          itemListElement: pricedServices.map((service) => ({
-            "@type": "Offer",
-            itemOffered: { "@type": "Service", name: service.name },
-            priceCurrency: "CLP",
+const offerCatalogNodes = hasCatalog
+  ? [
+      {
+        "@type": "OfferCatalog",
+        "@id": catalogId,
+        name: "Servicios de mantención de bicicletas",
+        url: canonical,
+        itemListElement: pricedServices.map((service) => ({
+          "@type": "Offer",
+          itemOffered: { "@type": "Service", name: service.name },
+          ...(service.appliesTo ? { description: service.appliesTo } : {}),
+          priceCurrency: "CLP",
+          // Siempre `priceSpecification`, para declarar el IVA incluido en todas las ofertas.
+          priceSpecification: {
+            "@type": "PriceSpecification",
             ...(service.min === service.max
               ? { price: String(service.min) }
-              : {
-                  priceSpecification: {
-                    "@type": "PriceSpecification",
-                    minPrice: String(service.min),
-                    maxPrice: String(service.max),
-                    priceCurrency: "CLP",
-                    valueAddedTaxIncluded: true,
-                  },
-                }),
-          })),
-        },
-      ]
-    : [];
+              : { minPrice: String(service.min), maxPrice: String(service.max) }),
+            priceCurrency: "CLP",
+            valueAddedTaxIncluded: true,
+          },
+        })),
+      },
+    ]
+  : [];
 
-/** El retiro a domicilio es el servicio más diferenciador y hoy no está declarado. */
+/** El retiro a domicilio es el servicio más diferenciador del negocio. */
 const pickupProvider = branchNodes[0];
+const pickupUrl = new URL("/#retiro", Astro.site).href;
 const pickupNodes =
   path === "/" && pickupProvider
     ? [
         {
           "@type": "Service",
+          "@id": pickupUrl,
           name: "Retiro y devolución de bicicleta a domicilio",
+          serviceType: "Retiro y devolución de bicicletas a domicilio",
+          url: pickupUrl,
           provider: { "@id": pickupProvider["@id"] },
           areaServed: VECTOR_BIKES_SITE.pickupComunas.map((name) => ({ "@type": "City", name })),
           offers: {
@@ -177,10 +196,32 @@ const pickupNodes =
       ]
     : [];
 
+/**
+ * `WebSite` en la portada: es la señal que Google usa para el nombre del sitio en los
+ * resultados. `alternateName` asocia la forma junta ("vectorbikes") a la marca con espacio.
+ * No lleva acción de búsqueda: el sitio no tiene buscador.
+ */
+const homeUrl = new URL("/", Astro.site).href;
+const webSiteNodes =
+  path === "/"
+    ? [
+        {
+          "@type": "WebSite",
+          "@id": new URL("/#website", Astro.site).href,
+          name: VECTOR_BIKES_SITE.name,
+          alternateName: ["VectorBikes", new URL(homeUrl).hostname],
+          url: homeUrl,
+          inLanguage: "es-CL",
+          ...(pickupProvider ? { publisher: { "@id": pickupProvider["@id"] } } : {}),
+        },
+      ]
+    : [];
+
 // `<` escapado: el JSON va dentro de un <script> y no debe poder cerrarlo.
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
+    ...webSiteNodes,
     ...branchNodes,
     ...breadcrumbNodes,
     ...offerCatalogNodes,

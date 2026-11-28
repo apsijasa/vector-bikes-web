@@ -8,6 +8,7 @@ import {
   SERVICE_PRICES,
   VECTOR_BIKES_SITE,
 } from "../src/content/site.ts";
+import { priceAppliesTo } from "../src/lib/catalog.ts";
 import { formatClp, grossOfNet } from "../src/lib/format.ts";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -52,6 +53,41 @@ describe("portada de Vector Bikes", () => {
     expect(layout).toContain("SERVICE_PRICES.flatMap(");
     expect(layout).not.toMatch(/"price": "\d+"/);
     expect(read("src/pages/index.astro")).toContain("export const prerender = true;");
+  });
+
+  it("declara el nombre del sitio, enlaza el catálogo y acota cada oferta", () => {
+    const layout = read("src/layouts/SiteLayout.astro");
+    // `WebSite` es la señal que Google usa para el nombre del sitio en los resultados.
+    expect(layout).toContain('"@type": "WebSite"');
+    expect(layout).toContain("alternateName:");
+    // Sin buscador en el sitio, declarar un `SearchAction` sería afirmar algo que no existe.
+    expect(layout).not.toContain("SearchAction");
+    // El catálogo cuelga de la tienda y su `@id` resuelve a un elemento real de /servicios.
+    expect(layout).toContain("hasOfferCatalog:");
+    expect(layout).toContain('new URL("/servicios#catalogo", Astro.site)');
+    expect(read("src/pages/servicios.astro")).toContain('id="catalogo"');
+    // Cada oferta dice a qué bicicletas aplica su precio y que el IVA va incluido.
+    expect(layout).toContain("appliesTo: priceAppliesTo(service.prices)");
+    expect(layout).toContain("valueAddedTaxIncluded: true");
+    // El retiro tiene identidad propia y apunta a su sección de la portada.
+    expect(layout).toContain('new URL("/#retiro", Astro.site)');
+    expect(read("src/components/Home.astro")).toContain('id="retiro"');
+    expect(layout).toContain("logo: ogImage");
+    // Destino final, sin pasar por el 301 de instagram.com.
+    expect(VECTOR_BIKES_SITE.instagramUrl).toBe("https://www.instagram.com/vector.bikes");
+  });
+
+  it("describe a qué bicicletas aplica el precio de cada servicio", () => {
+    expect(priceAppliesTo({ mtb: 35000 })).toBe("Precio para MTB.");
+    expect(priceAppliesTo({ urbana: 10000 })).toBe("Precio para urbana.");
+    expect(priceAppliesTo({ mtb: 1, ebike: 1 })).toBe("Precio para MTB y e-bike.");
+    expect(priceAppliesTo({ mtb: 1, ruta: 1, gravel: 1 })).toBe("Precio para MTB, ruta y gravel.");
+    // Sin precio no hay oferta que describir; con precio en todos los tipos no hace falta acotar.
+    expect(priceAppliesTo({})).toBe("");
+    expect(priceAppliesTo({ mtb: 1, ruta: 1, gravel: 1, urbana: 1, ebike: 1 })).toBe("");
+    // Con los datos reales: la tabla muestra el servicio full solo para estos tres tipos.
+    const full = SERVICE_PRICES.find((service) => service.name === "Servicio de mantención full")!;
+    expect(priceAppliesTo(full.prices)).toBe("Precio para MTB, ruta y gravel.");
   });
 
   it("nunca importa código de la plataforma", () => {

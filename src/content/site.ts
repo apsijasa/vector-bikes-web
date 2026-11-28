@@ -25,7 +25,8 @@ const identity = {
   email: "info@vectorbikes.cl",
   phone: "+56985095780",
   phoneDisplay: "+56 9 8509 5780",
-  instagramUrl: "https://instagram.com/vector.bikes",
+  // Con `www`: sin él, Instagram responde 301 y el `sameAs` del schema apuntaría a un redirect.
+  instagramUrl: "https://www.instagram.com/vector.bikes",
   instagramHandle: "@vector.bikes",
   mapsUrl: "https://www.google.com/maps/search/?api=1&query=Avenida+Kennedy+7666+Vitacura",
 } as const;
