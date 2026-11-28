@@ -40,8 +40,11 @@ describe("portada de Vector Bikes", () => {
       "Taller de bicicletas en Vitacura | Mecánica Vector Bikes",
     );
     const layout = read("src/layouts/SiteLayout.astro");
-    expect(layout).toContain('"@type": "LocalBusiness"');
+    // `BicycleStore` es el tipo específico del rubro; reemplazó a `LocalBusiness` genérico.
+    expect(layout).toContain('"@type": "BicycleStore"');
     expect(layout).toContain('"@type": "FAQPage"');
+    // Una entidad por sucursal, con @id estable.
+    expect(layout).toContain('"@id": new URL(`/sucursales#${branch.comuna.toLowerCase()}`');
     expect(read("src/pages/index.astro")).toContain("export const prerender = true;");
   });
 

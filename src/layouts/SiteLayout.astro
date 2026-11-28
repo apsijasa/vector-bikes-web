@@ -5,7 +5,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url";
 import michromaLatin from "@fontsource/michroma/files/michroma-latin-400-normal.woff2?url";
-import { VECTOR_BIKES_SITE } from "../content/site.ts";
+import { BOOKING_URL, BRANCHES, VECTOR_BIKES_SITE } from "../content/site.ts";
 import "../styles/site.css";
 
 interface Props {
@@ -21,37 +21,83 @@ const whatsappDigits = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\
 const whatsapp = whatsappDigits.length < 8 ? null : `https://wa.me/${whatsappDigits}`;
 const ogImage = new URL(VECTOR_BIKES_SITE.logoPath, Astro.site).href;
 
-const localBusiness = {
-  "@type": "LocalBusiness",
+/**
+ * GA4. Vacío = no se emite ningún script (mismo criterio que el botón de WhatsApp),
+ * así el sitio sigue sin JavaScript hasta que exista la propiedad.
+ *
+ * `linker.domains` es indispensable: el botón de reservar sale a Llave 15, y sin
+ * medición cross-domain cada reserva se registraría como abandono del sitio en vez
+ * de como conversión. Además hay que declarar los dos dominios en la interfaz de GA4
+ * (Administrar → Flujos de datos → Configurar los dominios).
+ */
+const ga4Id = (import.meta.env.PUBLIC_GA4_ID ?? "").trim();
+const ga4Snippet = ga4Id
+  ? [
+      "window.dataLayer = window.dataLayer || [];",
+      "function gtag(){dataLayer.push(arguments);}",
+      "gtag('js', new Date());",
+      `gtag('config', ${JSON.stringify(ga4Id)}, { linker: { domains: ["vectorbikes.cl", "llave15.cl"], accept_incoming: true } });`,
+      "document.addEventListener('click', function (event) {",
+      "  var target = event.target;",
+      "  var link = target && target.closest ? target.closest('a[href]') : null;",
+      `  if (link && link.href.indexOf(${JSON.stringify(BOOKING_URL)}) === 0) {`,
+      "    gtag('event', 'reservar_click', { link_url: link.href });",
+      "  }",
+      "});",
+    ].join("\n")
+  : "";
+
+/**
+ * Una entidad `BicycleStore` por sucursal, con `@id` estable para poder referenciarla
+ * desde otros nodos. `BicycleStore` es el tipo específico del rubro; `LocalBusiness`
+ * genérico desaprovecha la señal. El retiro a domicilio (`areaServed`) solo aplica a
+ * la sucursal que lo ofrece.
+ */
+const branchNodes = BRANCHES.map((branch) => ({
+  "@type": "BicycleStore",
+  "@id": new URL(`/sucursales#${branch.comuna.toLowerCase()}`, Astro.site).href,
   name: VECTOR_BIKES_SITE.name,
+  branchCode: branch.name,
   url: new URL("/", Astro.site).href,
   image: ogImage,
   email: VECTOR_BIKES_SITE.email,
-  telephone: VECTOR_BIKES_SITE.phone,
-  areaServed: VECTOR_BIKES_SITE.pickupComunas.map((name) => ({ "@type": "City", name })),
+  telephone: branch.phone,
+  priceRange: "$$",
   address: {
     "@type": "PostalAddress",
-    streetAddress: VECTOR_BIKES_SITE.streetAddress,
-    addressLocality: VECTOR_BIKES_SITE.locality,
+    streetAddress: branch.streetAddress,
+    addressLocality: branch.comuna,
     addressRegion: VECTOR_BIKES_SITE.region,
     addressCountry: VECTOR_BIKES_SITE.country,
   },
+  geo: {
+    "@type": "GeoCoordinates",
+    latitude: branch.latitude,
+    longitude: branch.longitude,
+  },
   openingHoursSpecification: VECTOR_BIKES_SITE.openingHoursSpecification,
   sameAs: [VECTOR_BIKES_SITE.instagramUrl],
-};
+  ...(branch.comuna === VECTOR_BIKES_SITE.locality
+    ? { areaServed: VECTOR_BIKES_SITE.pickupComunas.map((name) => ({ "@type": "City", name })) }
+    : {}),
+}));
 // `<` escapado: el JSON va dentro de un <script> y no debe poder cerrarlo.
 const jsonLd = JSON.stringify({
   "@context": "https://schema.org",
   "@graph": [
-    localBusiness,
-    {
-      "@type": "FAQPage",
-      mainEntity: VECTOR_BIKES_SITE.faq.map(({ q, a }) => ({
-        "@type": "Question",
-        name: q,
-        acceptedAnswer: { "@type": "Answer", text: a },
-      })),
-    },
+    ...branchNodes,
+    ...(path === "/"
+      ? [
+          {
+            "@type": "FAQPage",
+            mainEntity: VECTOR_BIKES_SITE.faq.map(({ q, a }) => ({
+              "@type": "Question",
+              name: q,
+              acceptedAnswer: { "@type": "Answer", text: a },
+            })),
+          },
+        ]
+      : []),
   ],
 }).replace(/</g, "\\u003c");
 ---
@@ -75,8 +121,18 @@ const jsonLd = JSON.stringify({
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1254" />
+    <meta property="og:image:height" content="1254" />
     <meta name="twitter:card" content="summary" />
-    {path === "/" && <script is:inline type="application/ld+json" set:html={jsonLd} />}
+    <script is:inline type="application/ld+json" set:html={jsonLd} />
+    {
+      ga4Id && (
+        <>
+          <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${ga4Id}`} />
+          <script is:inline set:html={ga4Snippet} />
+        </>
+      )
+    }
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" href="/brand/favicon-32.png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />

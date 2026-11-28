@@ -86,6 +86,9 @@ export type ShopBranch = {
   phone: string;
   phoneDisplay: string;
   mapsUrl: string;
+  /** Coordenadas del local, para el `geo` del schema. Verificadas el 28-11-2026. */
+  latitude: number;
+  longitude: number;
 };
 
 // La reserva en línea es una sola (Llave 15 es de una sucursal): Santiago se indica al reservar.
@@ -97,6 +100,8 @@ export const BRANCHES: readonly ShopBranch[] = [
     phone: identity.phone,
     phoneDisplay: identity.phoneDisplay,
     mapsUrl: identity.mapsUrl,
+    latitude: -33.392135,
+    longitude: -70.555709,
   },
   {
     name: "Santiago",
@@ -105,6 +110,8 @@ export const BRANCHES: readonly ShopBranch[] = [
     phone: "+56976234264",
     phoneDisplay: "+56 9 7623 4264",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Chilo%C3%A9+1927+Santiago",
+    latitude: -33.471077,
+    longitude: -70.645363,
   },
 ];
 

@@ -17,7 +17,7 @@ const { weekdays, saturday } = VECTOR_BIKES_SITE.receptionHours;
       <div class="sec-head">
         <span class="label">Sucursales</span>
         <div>
-          <h1>Dos talleres, la misma mecánica.</h1>
+          <h1>Talleres de bicicletas en Vitacura y Santiago.</h1>
           <p>
             Reservas en el mismo sistema para las dos sucursales. Si vas a Santiago, escríbelo en
             la descripción de tu reserva.
@@ -28,8 +28,8 @@ const { weekdays, saturday } = VECTOR_BIKES_SITE.receptionHours;
       <div class="branches">
         {
           BRANCHES.map((branch) => (
-            <article class="branch">
-              <h2 class="label">{branch.name}</h2>
+            <article class="branch" id={branch.comuna.toLowerCase()}>
+              <h2 class="label">Taller en {branch.name}</h2>
               <p class="addr">
                 {branch.streetAddress}
                 <br />
