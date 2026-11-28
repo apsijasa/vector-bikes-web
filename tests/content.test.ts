@@ -9,7 +9,7 @@ import {
   SERVICE_PRICES,
   VECTOR_BIKES_SITE,
 } from "../src/content/site.ts";
-import { priceAppliesTo } from "../src/lib/catalog.ts";
+import { familyPriceLines, priceAppliesTo } from "../src/lib/catalog.ts";
 import { formatClp, grossOfNet } from "../src/lib/format.ts";
 
 const root = new URL("..", import.meta.url).pathname;
@@ -195,6 +195,42 @@ describe("servicios y precios", () => {
     const page = read("src/pages/servicios.astro");
     expect(page).toContain("SERVICE_FAMILIES.map(");
     expect(page).toContain("<h2");
+  });
+
+  it("responde cuánto cuesta una mantención con precios derivados del catálogo", () => {
+    // Datos reales: las dos mantenciones generales, con IVA y los tipos de bicicleta que cubren.
+    expect(familyPriceLines(SERVICE_PRICES, "general")).toEqual([
+      {
+        name: "Servicio de mantención básico",
+        min: 65331,
+        price: "$65.331",
+        appliesTo: "MTB, ruta, gravel y urbana",
+        allTypes: false,
+      },
+      {
+        name: "Servicio de mantención full",
+        min: 92225,
+        price: "$92.225",
+        appliesTo: "MTB, ruta y gravel",
+        allTypes: false,
+      },
+    ]);
+    // Un rango cuando el precio cambia por tipo; sin precio, el servicio no aparece.
+    const sample = [
+      { name: "A", family: "ruedas", prices: { mtb: 15000, ruta: 10000, gravel: 10000, urbana: 10000, ebike: 15000 } },
+      { name: "B", family: "ruedas", prices: {} },
+    ] as const;
+    expect(familyPriceLines(sample, "ruedas")).toEqual([
+      { name: "A", min: 11900, price: "$11.900 a $17.850", appliesTo: "todos los tipos de bicicleta", allTypes: true },
+    ]);
+    expect(familyPriceLines(sample, "general")).toEqual([]);
+
+    const page = read("src/pages/servicios.astro");
+    expect(page).toMatch(/<h2[^>]*>¿Cuánto cuesta una mantención de bicicleta\?<\/h2>/);
+    expect(page).toContain('familyPriceLines(SERVICE_PRICES, "general")');
+    expect(page).toContain("mantenimiento");
+    // Ningún precio escrito a mano en la página: todos salen del catálogo.
+    expect(page).not.toMatch(/\$\d/);
   });
 
   it("muestra los montos en pesos chilenos y Consultar donde no hay precio", () => {

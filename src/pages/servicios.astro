@@ -7,9 +7,17 @@ import {
   SERVICE_PRICES,
   VECTOR_BIKES_SITE,
 } from "../content/site.ts";
+import { familyPriceLines } from "../lib/catalog.ts";
 import { formatClp, grossOfNet } from "../lib/format.ts";
 
 export const prerender = true;
+
+/**
+ * Respuesta a "¿cuánto cuesta una mantención de bicicleta?", la consulta comercial que
+ * persigue la competencia. Sale del catálogo, igual que la tabla.
+ */
+const maintenance = familyPriceLines(SERVICE_PRICES, "general");
+const maintenanceFrom = maintenance.length > 0 ? Math.min(...maintenance.map((line) => line.min)) : null;
 
 /** Una tabla por familia, en el orden de `SERVICE_FAMILIES`; las familias sin servicios no se muestran. */
 const groups = SERVICE_FAMILIES.map((family) => ({
@@ -73,6 +81,28 @@ const groups = SERVICE_FAMILIES.map((family) => ({
         }
       </div>
 
+      {
+        maintenanceFrom !== null && (
+          <section class="price-group price-answer" aria-labelledby="cuanto-cuesta">
+            <h2 id="cuanto-cuesta">¿Cuánto cuesta una mantención de bicicleta?</h2>
+            <p>
+              Una mantención (o mantenimiento) de bicicleta en nuestro taller de Vitacura cuesta desde{" "}
+              <span class="mono">{formatClp(maintenanceFrom)}</span>, IVA incluido:
+            </p>
+            <ul>
+              {maintenance.map((line) => (
+                <li>
+                  {line.name}: <span class="mono">{line.price}</span> para {line.appliesTo}.
+                </li>
+              ))}
+            </ul>
+            {maintenance.some((line) => !line.allTypes) && (
+              <p>Para otros tipos de bicicleta, cuéntanos qué necesita al reservar y te confirmamos el valor.</p>
+            )}
+          </section>
+        )
+      }
+
       <p class="price-note">
         Valores en pesos chilenos, IVA incluido. Si tu bicicleta necesita algo más, te llamamos antes de hacerlo.
       </p>
@@ -130,6 +160,21 @@ const groups = SERVICE_FAMILIES.map((family) => ({
   }
   .price-table td.ask {
     color: var(--steel);
+  }
+  .price-answer {
+    margin-top: 40px;
+    max-width: 62ch;
+  }
+  .price-answer p,
+  .price-answer ul {
+    margin-top: 10px;
+    color: var(--ink-2);
+  }
+  .price-answer ul {
+    padding-left: 1.2em;
+  }
+  .price-answer li + li {
+    margin-top: 4px;
   }
   .price-note {
     margin-top: 20px;
