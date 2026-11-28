@@ -16,6 +16,8 @@ const identity = {
   name: "Vector Bikes",
   url: "https://vectorbikes.cl",
   logoPath: "/brand/vector-bikes-logo.png",
+  /** `og:image:alt`. Cuando exista la imagen de 1200×630, describirla a ella. */
+  logoAlt: "Logo de Vector Bikes, taller de bicicletas en Vitacura",
   certifications: [] as const as readonly string[],
   streetAddress: "Avenida Kennedy 7666",
   addressShort: "Av. Kennedy 7666, Vitacura",
@@ -206,23 +208,26 @@ export const VECTOR_BIKES_SITE = {
   home: {
     title: "Taller de bicicletas en Vitacura | Mecánica Vector Bikes",
     description:
-      "Taller de mecánica de bicicletas de precisión en Av. Kennedy 7666, Vitacura. Reserva tu hora en línea: la dejas en el taller o te la vamos a buscar.",
+      "Taller de bicicletas en Vitacura: mantención y reparación de precisión en Av. Kennedy 7666. Reserva en línea y la dejas, o te la vamos a buscar.",
   },
   services: {
     // Keyword comercial al inicio; "taller de bicicletas Vitacura" le pertenece a la portada.
     title: "Precios de mantención de bicicletas | Vector Bikes, Vitacura",
+    // Sin precios en cifras: quedarían escritos a mano y se desincronizarían de SERVICE_PRICES.
     description:
-      "Precios de mantención y servicios para bicicletas MTB, ruta, gravel, urbanas y e-bike en Vector Bikes, Av. Kennedy 7666, Vitacura.",
+      "Precios de mantención de bicicletas MTB, ruta, gravel, urbana y e-bike, con IVA incluido. Taller en Av. Kennedy 7666, Vitacura. Reserva tu hora en línea.",
   },
   branches: {
     // Navegacional (dirección y horario): no compite con la portada por "taller de bicicletas".
     title: "Sucursales y horarios | Vector Bikes en Vitacura y Santiago",
+    // Cuando abra Santiago, sacar "desde enero de 2027" junto con el `opensIn`.
     description:
-      "Vector Bikes en Av. Kennedy 7666, Vitacura, y desde enero de 2027 en Chiloé 1927, Santiago. Dirección, horario y teléfono de cada sucursal.",
+      "Dirección, horario y teléfono de Vector Bikes: Av. Kennedy 7666, Vitacura, y desde enero de 2027 Chiloé 1927, Santiago. Reserva tu hora en línea.",
   },
   privacy: {
-    title: "Aviso de privacidad — Vector Bikes",
-    description: "Cómo Vector Bikes usa los datos de tu reserva y cómo ejercer tus derechos.",
+    title: "Aviso de privacidad | Vector Bikes",
+    description:
+      "Cómo Vector Bikes usa los datos de tu reserva: qué guardamos, para qué, con quién se comparte, cuánto tiempo y cómo ejercer tus derechos.",
   },
   privacyNotice:
     "Usamos tus datos solo para gestionar tu reserva y contactarte sobre tu bicicleta. Escríbenos a info@vectorbikes.cl para revisarlos o eliminarlos.",

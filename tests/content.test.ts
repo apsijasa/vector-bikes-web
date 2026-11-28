@@ -29,6 +29,39 @@ describe("portada de Vector Bikes", () => {
     expect(home).toContain('<a href={BOOKING_URL} class="btn">Reservar</a>');
   });
 
+  it("da a cada página un title y una description únicos y dentro de rango", () => {
+    const pages = [
+      VECTOR_BIKES_SITE.home,
+      VECTOR_BIKES_SITE.services,
+      VECTOR_BIKES_SITE.branches,
+      VECTOR_BIKES_SITE.privacy,
+    ];
+    for (const page of pages) {
+      expect(page.title.length, page.title).toBeLessThanOrEqual(60);
+      expect(page.description.length, page.description).toBeGreaterThanOrEqual(120);
+      expect(page.description.length, page.description).toBeLessThanOrEqual(160);
+      // Mismo separador en todo el sitio.
+      expect(page.title, page.title).toContain(" | ");
+    }
+    expect(new Set(pages.map((page) => page.title)).size).toBe(pages.length);
+    expect(new Set(pages.map((page) => page.description)).size).toBe(pages.length);
+    // La keyword de cada página abre su description; las comerciales llevan llamada a reservar.
+    expect(VECTOR_BIKES_SITE.home.description).toMatch(/^Taller de bicicletas en Vitacura/);
+    expect(VECTOR_BIKES_SITE.home.description).toContain("mantención y reparación");
+    expect(VECTOR_BIKES_SITE.services.description).toMatch(/^Precios de mantención de bicicletas/);
+    expect(VECTOR_BIKES_SITE.services.description).toContain("IVA incluido");
+    for (const page of [VECTOR_BIKES_SITE.home, VECTOR_BIKES_SITE.services, VECTOR_BIKES_SITE.branches]) {
+      expect(page.description, page.title).toMatch(/Reserva/);
+    }
+  });
+
+  it("describe la imagen de Open Graph", () => {
+    expect(VECTOR_BIKES_SITE.logoAlt).toBe("Logo de Vector Bikes, taller de bicicletas en Vitacura");
+    expect(read("src/layouts/SiteLayout.astro")).toContain(
+      '<meta property="og:image:alt" content={VECTOR_BIKES_SITE.logoAlt} />',
+    );
+  });
+
   it("nombra la mantención y la reparación en la bajada del hero", () => {
     const home = read("src/components/Home.astro");
     expect(home).toContain(
