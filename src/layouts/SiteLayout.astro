@@ -1,10 +1,15 @@
 ---
-import "@fontsource/michroma/400.css";
-import "@fontsource-variable/archivo/index.css";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
+// Solo el subset latin: el sitio es en español de Chile y los subsets cirílico,
+// cirílico-ext y vietnamita solo agregaban bloques @font-face al CSS bloqueante
+// (sus archivos nunca se descargaban, el unicode-range lo impedía).
+// El peso 500 del mono se cayó junto con el CSS de la isla de reserva, que era
+// su único consumidor.
+import "@fontsource/michroma/latin-400.css";
+import "@fontsource-variable/archivo/index.css";  // sin variante por subset; ya declara solo 3
+import "@fontsource/ibm-plex-mono/latin-400.css";
 import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url";
 import michromaLatin from "@fontsource/michroma/files/michroma-latin-400-normal.woff2?url";
+import monoLatin from "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url";
 import { BOOKING_URL, BRANCHES, GA4_MEASUREMENT_ID, VECTOR_BIKES_SITE } from "../content/site.ts";
 import "../styles/site.css";
 
@@ -114,6 +119,9 @@ const jsonLd = JSON.stringify({
     <meta name="color-scheme" content="light dark" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href={archivoLatin} />
     <link rel="preload" as="font" type="font/woff2" crossorigin href={michromaLatin} />
+    {/* El mono se usa sobre el pliegue (los números de la regla de horarios): sin
+        preload se descubre recién al parsear el CSS y la cifra salta de fuente. */}
+    <link rel="preload" as="font" type="font/woff2" crossorigin href={monoLatin} />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
