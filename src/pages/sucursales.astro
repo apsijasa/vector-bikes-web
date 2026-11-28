@@ -19,8 +19,8 @@ const { weekdays, saturday } = VECTOR_BIKES_SITE.receptionHours;
         <div>
           <h1>Talleres de bicicletas en Vitacura y Santiago.</h1>
           <p>
-            Reservas en el mismo sistema para las dos sucursales. Si vas a Santiago, escríbelo en
-            la descripción de tu reserva.
+            Reservas en el mismo sistema para las dos sucursales. Santiago abre en enero de 2027; desde
+            entonces, si vas allá, escríbelo en la descripción de tu reserva.
           </p>
         </div>
       </div>
@@ -30,6 +30,7 @@ const { weekdays, saturday } = VECTOR_BIKES_SITE.receptionHours;
           BRANCHES.map((branch) => (
             <article class="branch" id={branch.comuna.toLowerCase()}>
               <h2 class="label">Taller en {branch.name}</h2>
+              {branch.opensIn && <p class="opens">Abre en {branch.opensIn}</p>}
               <p class="addr">
                 {branch.streetAddress}
                 <br />
@@ -84,6 +85,16 @@ const { weekdays, saturday } = VECTOR_BIKES_SITE.receptionHours;
   }
   .branch .addr {
     margin-top: 14px;
+  }
+  .branch .opens {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 6px 10px;
+    border: 1px solid var(--ink);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
   }
   .branch-links {
     display: flex;

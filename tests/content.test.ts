@@ -118,6 +118,17 @@ describe("sucursales", () => {
     expect(page).toContain("href={BOOKING_URL}");
   });
 
+  it("anuncia que Santiago abre en enero de 2027 y no la declara abierta en el schema", () => {
+    expect(BRANCHES[0]!.opensIn).toBeUndefined();
+    expect(BRANCHES[1]!.opensIn).toBe("enero de 2027");
+    const page = read("src/pages/sucursales.astro");
+    expect(page).toContain("Abre en {branch.opensIn}");
+    expect(read("src/components/Home.astro")).toContain("`Desde ${santiago.opensIn} también estamos en Santiago`");
+    expect(VECTOR_BIKES_SITE.branches.description).toContain("desde enero de 2027");
+    // Un local sin abrir no se publica como `BicycleStore` con horario: Google lo daría por abierto.
+    expect(read("src/layouts/SiteLayout.astro")).toContain("BRANCHES.filter((branch) => !branch.opensIn)");
+  });
+
   it("enlaza la página desde el menú, el pie y la portada", () => {
     const layout = read("src/layouts/SiteLayout.astro");
     expect(layout.match(/href="\/sucursales"/g)).toHaveLength(2);

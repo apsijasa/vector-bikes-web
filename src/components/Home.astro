@@ -1,9 +1,13 @@
 ---
-import { BOOKING_URL, VECTOR_BIKES_SITE } from "../content/site.ts";
+import { BOOKING_URL, BRANCHES, VECTOR_BIKES_SITE } from "../content/site.ts";
 import { formatClp } from "../lib/format.ts";
 
 /** Portada de Vector Bikes (BG-37): la de `Landing.astro` sin la isla; reservar lleva a Llave 15. */
 const shop = VECTOR_BIKES_SITE.islandShop;
+const santiago = BRANCHES.find((branch) => branch.name === "Santiago");
+const santiagoTeaser = santiago?.opensIn
+  ? `Desde ${santiago.opensIn} también estamos en Santiago`
+  : "También estamos en Santiago";
 const { weekdays, saturday: saturdayHours } = VECTOR_BIKES_SITE.receptionHours;
 
 /** Misma geometría que `drawScale` del prototipo: eje 10:00–20:00, tick cada 30 min. */
@@ -169,7 +173,7 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
         <a href={`tel:${VECTOR_BIKES_SITE.phone}`}>{VECTOR_BIKES_SITE.phoneDisplay}</a>
       </p>
       <p style="margin-top:12px">
-        <a href="/sucursales">También estamos en Santiago: ver sucursales →</a>
+        <a href="/sucursales">{santiagoTeaser}: ver sucursales →</a>
       </p>
       {VECTOR_BIKES_SITE.certifications.length > 0 && <p style="margin-top:12px">Certificaciones: {VECTOR_BIKES_SITE.certifications.join(" · ")}</p>}
     </div>

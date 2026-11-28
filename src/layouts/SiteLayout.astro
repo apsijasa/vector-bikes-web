@@ -5,7 +5,7 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import archivoLatin from "@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2?url";
 import michromaLatin from "@fontsource/michroma/files/michroma-latin-400-normal.woff2?url";
-import { BOOKING_URL, BRANCHES, VECTOR_BIKES_SITE } from "../content/site.ts";
+import { BOOKING_URL, BRANCHES, GA4_MEASUREMENT_ID, VECTOR_BIKES_SITE } from "../content/site.ts";
 import "../styles/site.css";
 
 interface Props {
@@ -30,7 +30,7 @@ const ogImage = new URL(VECTOR_BIKES_SITE.logoPath, Astro.site).href;
  * de como conversión. Además hay que declarar los dos dominios en la interfaz de GA4
  * (Administrar → Flujos de datos → Configurar los dominios).
  */
-const ga4Id = (import.meta.env.PUBLIC_GA4_ID ?? "").trim();
+const ga4Id = GA4_MEASUREMENT_ID;
 const ga4Snippet = ga4Id
   ? [
       "window.dataLayer = window.dataLayer || [];",
@@ -51,9 +51,10 @@ const ga4Snippet = ga4Id
  * Una entidad `BicycleStore` por sucursal, con `@id` estable para poder referenciarla
  * desde otros nodos. `BicycleStore` es el tipo específico del rubro; `LocalBusiness`
  * genérico desaprovecha la señal. El retiro a domicilio (`areaServed`) solo aplica a
- * la sucursal que lo ofrece.
+ * la sucursal que lo ofrece. Un local que aún no abre (`opensIn`) queda fuera: con horario
+ * declarado, Google lo mostraría como abierto hoy.
  */
-const branchNodes = BRANCHES.map((branch) => ({
+const branchNodes = BRANCHES.filter((branch) => !branch.opensIn).map((branch) => ({
   "@type": "BicycleStore",
   "@id": new URL(`/sucursales#${branch.comuna.toLowerCase()}`, Astro.site).href,
   name: VECTOR_BIKES_SITE.name,
@@ -76,7 +77,10 @@ const branchNodes = BRANCHES.map((branch) => ({
     longitude: branch.longitude,
   },
   openingHoursSpecification: VECTOR_BIKES_SITE.openingHoursSpecification,
-  sameAs: [VECTOR_BIKES_SITE.instagramUrl],
+  // `sameAs` + `hasMap` a la ficha de GBP: le dice a Google que la entidad del sitio
+  // y la de Maps son la misma. Sin ficha, `hasMap` usa el enlace genérico de Maps.
+  sameAs: [VECTOR_BIKES_SITE.instagramUrl, ...(branch.gbpUrl ? [branch.gbpUrl] : [])],
+  hasMap: branch.gbpUrl ?? branch.mapsUrl,
   ...(branch.comuna === VECTOR_BIKES_SITE.locality
     ? { areaServed: VECTOR_BIKES_SITE.pickupComunas.map((name) => ({ "@type": "City", name })) }
     : {}),

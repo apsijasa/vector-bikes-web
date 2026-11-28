@@ -89,6 +89,17 @@ export type ShopBranch = {
   /** Coordenadas del local, para el `geo` del schema. Verificadas el 28-11-2026. */
   latitude: number;
   longitude: number;
+  /**
+   * Mes de apertura de un local que aún no abre ("enero de 2027"). Mientras exista, la página lo
+   * anuncia y el schema no lo publica como tienda abierta. Se borra el día que abre.
+   */
+  opensIn?: string;
+  /**
+   * Ficha de Google Business Profile en formato `?cid=`, que es estable; los enlaces
+   * `maps.app.goo.gl` son acortadores y pueden cambiar. Sin ficha: `undefined`, y el
+   * schema cae al enlace genérico de Maps.
+   */
+  gbpUrl?: string;
 };
 
 // La reserva en línea es una sola (Llave 15 es de una sucursal): Santiago se indica al reservar.
@@ -100,8 +111,10 @@ export const BRANCHES: readonly ShopBranch[] = [
     phone: identity.phone,
     phoneDisplay: identity.phoneDisplay,
     mapsUrl: identity.mapsUrl,
-    latitude: -33.392135,
-    longitude: -70.555709,
+    // Coordenadas de la propia ficha de Google, no geocodificadas: 19 m de diferencia.
+    latitude: -33.3919761,
+    longitude: -70.5556389,
+    gbpUrl: "https://www.google.com/maps?cid=3994233868302599088",
   },
   {
     name: "Santiago",
@@ -112,6 +125,7 @@ export const BRANCHES: readonly ShopBranch[] = [
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Chilo%C3%A9+1927+Santiago",
     latitude: -33.471077,
     longitude: -70.645363,
+    opensIn: "enero de 2027",
   },
 ];
 
@@ -179,7 +193,7 @@ export const VECTOR_BIKES_SITE = {
   branches: {
     title: "Sucursales | Taller de bicicletas Vector Bikes en Vitacura y Santiago",
     description:
-      "Vector Bikes en Av. Kennedy 7666, Vitacura, y en Chiloé 1927, Santiago. Dirección, horario y teléfono de cada sucursal.",
+      "Vector Bikes en Av. Kennedy 7666, Vitacura, y desde enero de 2027 en Chiloé 1927, Santiago. Dirección, horario y teléfono de cada sucursal.",
   },
   privacy: {
     title: "Aviso de privacidad — Vector Bikes",
@@ -190,3 +204,11 @@ export const VECTOR_BIKES_SITE = {
 } as const;
 
 export const BOOKING_URL = "https://llave15.cl/vector-bikes/reservar";
+
+/**
+ * ID de medición de GA4. No es un secreto: viaja en el HTML de toda página con GA4.
+ * Va como valor por omisión para que producción mida sin depender de una variable en
+ * Replit; `PUBLIC_GA4_ID` lo sobrescribe si hace falta apuntar a otra propiedad.
+ */
+export const GA4_MEASUREMENT_ID =
+  (import.meta.env.PUBLIC_GA4_ID ?? "").trim() || "G-M18EB6D02Y";
