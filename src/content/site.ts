@@ -48,8 +48,24 @@ const islandShop: BookingShop = {
 
 export type BikeTypeKey = "mtb" | "ruta" | "gravel" | "urbana" | "ebike";
 
+export type ServiceFamilyKey = "general" | "suspension" | "ruedas";
+
+export type ServiceFamily = {
+  key: ServiceFamilyKey;
+  /** Título del H2 que agrupa la familia en /servicios. */
+  title: string;
+};
+
+/** Orden en que se muestran las familias en /servicios. */
+export const SERVICE_FAMILIES: readonly ServiceFamily[] = [
+  { key: "general", title: "Mantención general" },
+  { key: "suspension", title: "Suspensión: horquilla y shock" },
+  { key: "ruedas", title: "Ruedas y tubeless" },
+];
+
 export type ServicePrice = {
   name: string;
+  family: ServiceFamilyKey;
   /** Precio neto (sin IVA) del catálogo, en pesos, por tipo de bicicleta; la página suma el IVA. Sin valor: "Consultar". */
   prices: Partial<Record<BikeTypeKey, number>>;
 };
@@ -65,19 +81,25 @@ export const BIKE_TYPES: readonly { key: BikeTypeKey; label: string }[] = [
 // Copia del catálogo de /taller/catalogo (22-11-2026), con nombres para el cliente (24-11-2026).
 // Si cambia un precio allá, se cambia aquí.
 export const SERVICE_PRICES: readonly ServicePrice[] = [
-  { name: "Mantención básica de shock", prices: {} },
-  { name: "Mantención full de shock", prices: {} },
-  { name: "Mantención full de horquilla", prices: {} },
+  { name: "Mantención básica de shock", family: "suspension", prices: {} },
+  { name: "Mantención full de shock", family: "suspension", prices: {} },
+  { name: "Mantención full de horquilla", family: "suspension", prices: {} },
   {
     name: "Relleno de líquido tubeless",
+    family: "ruedas",
     prices: { mtb: 15000, ruta: 10000, gravel: 10000, urbana: 10000, ebike: 15000 },
   },
-  { name: "Servicio básico de horquilla", prices: { mtb: 35000 } },
+  { name: "Servicio básico de horquilla", family: "suspension", prices: { mtb: 35000 } },
   {
     name: "Servicio de mantención básico",
+    family: "general",
     prices: { mtb: 54900, ruta: 54900, gravel: 54900, urbana: 54900 },
   },
-  { name: "Servicio de mantención full", prices: { mtb: 77500, ruta: 77500, gravel: 77500 } },
+  {
+    name: "Servicio de mantención full",
+    family: "general",
+    prices: { mtb: 77500, ruta: 77500, gravel: 77500 },
+  },
 ];
 
 export type ShopBranch = {
@@ -187,12 +209,14 @@ export const VECTOR_BIKES_SITE = {
       "Taller de mecánica de bicicletas de precisión en Av. Kennedy 7666, Vitacura. Reserva tu hora en línea: la dejas en el taller o te la vamos a buscar.",
   },
   services: {
-    title: "Servicios y precios | Taller de bicicletas Vector Bikes, Vitacura",
+    // Keyword comercial al inicio; "taller de bicicletas Vitacura" le pertenece a la portada.
+    title: "Precios de mantención de bicicletas | Vector Bikes, Vitacura",
     description:
       "Precios de mantención y servicios para bicicletas MTB, ruta, gravel, urbanas y e-bike en Vector Bikes, Av. Kennedy 7666, Vitacura.",
   },
   branches: {
-    title: "Sucursales | Taller de bicicletas Vector Bikes en Vitacura y Santiago",
+    // Navegacional (dirección y horario): no compite con la portada por "taller de bicicletas".
+    title: "Sucursales y horarios | Vector Bikes en Vitacura y Santiago",
     description:
       "Vector Bikes en Av. Kennedy 7666, Vitacura, y desde enero de 2027 en Chiloé 1927, Santiago. Dirección, horario y teléfono de cada sucursal.",
   },

@@ -5,6 +5,7 @@ import {
   BIKE_TYPES,
   BOOKING_URL,
   BRANCHES,
+  SERVICE_FAMILIES,
   SERVICE_PRICES,
   VECTOR_BIKES_SITE,
 } from "../src/content/site.ts";
@@ -26,6 +27,13 @@ describe("portada de Vector Bikes", () => {
     expect(BOOKING_URL).toBe("https://llave15.cl/vector-bikes/reservar");
     const home = read("src/components/Home.astro");
     expect(home).toContain('<a href={BOOKING_URL} class="btn">Reservar</a>');
+  });
+
+  it("nombra la mantención y la reparación en la bajada del hero", () => {
+    const home = read("src/components/Home.astro");
+    expect(home).toContain(
+      '<p class="lede">Mantención y reparación de bicicletas. Reserva tu hora: la dejas en el taller o te la vamos a buscar.</p>',
+    );
   });
 
   it("no lleva la isla de reserva ni Turnstile", () => {
@@ -115,6 +123,30 @@ describe("servicios y precios", () => {
     expect(names).not.toContain("Servicio de mantención básica");
   });
 
+  it("apunta el título a la keyword comercial y agrupa el catálogo por familia", () => {
+    // La keyword comercial al inicio; "taller de bicicletas" le pertenece a la portada.
+    expect(VECTOR_BIKES_SITE.services.title).toBe(
+      "Precios de mantención de bicicletas | Vector Bikes, Vitacura",
+    );
+    expect(VECTOR_BIKES_SITE.services.title.length).toBeLessThanOrEqual(60);
+    // Cada servicio pertenece a una familia declarada, y ninguna familia queda vacía.
+    const families = SERVICE_FAMILIES.map((family) => family.key);
+    expect(SERVICE_FAMILIES.map((family) => family.title)).toEqual([
+      "Mantención general",
+      "Suspensión: horquilla y shock",
+      "Ruedas y tubeless",
+    ]);
+    for (const service of SERVICE_PRICES) {
+      expect(families, service.name).toContain(service.family);
+    }
+    for (const family of families) {
+      expect(SERVICE_PRICES.some((service) => service.family === family), family).toBe(true);
+    }
+    const page = read("src/pages/servicios.astro");
+    expect(page).toContain("SERVICE_FAMILIES.map(");
+    expect(page).toContain("<h2");
+  });
+
   it("muestra los montos en pesos chilenos y Consultar donde no hay precio", () => {
     expect(formatClp(54900)).toBe("$54.900");
     expect(formatClp(15000)).toBe("$15.000");
@@ -169,6 +201,14 @@ describe("sucursales", () => {
     expect(VECTOR_BIKES_SITE.branches.description).toContain("desde enero de 2027");
     // Un local sin abrir no se publica como `BicycleStore` con horario: Google lo daría por abierto.
     expect(read("src/layouts/SiteLayout.astro")).toContain("BRANCHES.filter((branch) => !branch.opensIn)");
+  });
+
+  it("orienta el título a lo navegacional para no competir con la portada", () => {
+    expect(VECTOR_BIKES_SITE.branches.title).toBe(
+      "Sucursales y horarios | Vector Bikes en Vitacura y Santiago",
+    );
+    expect(VECTOR_BIKES_SITE.branches.title.toLowerCase()).not.toContain("taller de bicicletas");
+    expect(VECTOR_BIKES_SITE.home.title.toLowerCase()).toContain("taller de bicicletas en vitacura");
   });
 
   it("enlaza la página desde el menú, el pie y la portada", () => {
