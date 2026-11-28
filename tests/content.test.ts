@@ -62,6 +62,23 @@ describe("portada de Vector Bikes", () => {
     );
   });
 
+  it("pone la keyword de cada sección en su heading, no en un label decorativo", () => {
+    const home = read("src/components/Home.astro");
+    // Retiro: las comunas salen de `pickupComunas`, no se escriben a mano.
+    expect(home).toContain(
+      '<h2 class="label">Retiro a domicilio en {shop.pickupComunas.join(" y ")}</h2>',
+    );
+    expect(VECTOR_BIKES_SITE.pickupComunas).toEqual(["Vitacura", "Las Condes"]);
+    expect(home).toContain('<h2 class="label">Preguntas frecuentes</h2>');
+    // Las frases de marca siguen visibles, pero ya no son headings.
+    expect(home).not.toMatch(/<h2[^>]*>\s*Vamos a buscarla/);
+    expect(home).not.toContain("<h2>Antes de reservar.</h2>");
+    expect(home).toContain("Vamos a buscarla y te la devolvemos.");
+    expect(home).toContain("Antes de reservar.");
+    // Cada pregunta del FAQ es una H3 dentro de su <summary>.
+    expect(home).toContain("<summary><h3>{q}</h3></summary>");
+  });
+
   it("nombra la mantención y la reparación en la bajada del hero", () => {
     const home = read("src/components/Home.astro");
     expect(home).toContain(

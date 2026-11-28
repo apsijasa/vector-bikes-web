@@ -126,6 +126,9 @@ button {
 }
 .label {
   font-family: var(--mono);
+  /* Explícito: un h2.label heredaría 700, y el mono solo se carga en 400 (el navegador
+     sintetizaría una negrita falsa). */
+  font-weight: 400;
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -338,11 +341,19 @@ p {
   align-items: baseline;
   margin-bottom: clamp(28px, 4vw, 48px);
 }
-.sec-head h2 {
+/* `.sec-lead`: la frase de marca cuando el heading de la sección es el label (p. ej. "Preguntas frecuentes"). */
+.sec-head h2:not(.label),
+.sec-head .sec-lead {
   font-family: var(--display);
   font-weight: 400;
   font-size: clamp(1.4rem, 2.6vw, 2rem);
   line-height: 1.2;
+}
+.sec-head .sec-lead {
+  margin-top: 0;
+  color: inherit;
+  max-width: none;
+  text-wrap: balance;
 }
 .sec-head p {
   margin-top: 12px;
@@ -489,6 +500,11 @@ p {
   padding: 18px 0;
   font-weight: 600;
   font-size: 1.02rem;
+}
+/* La pregunta es una H3 (long-tail en un heading), pero se ve como antes: hereda la tipografía del summary. */
+.faq summary h3 {
+  font: inherit;
+  margin: 0;
 }
 .faq summary::-webkit-details-marker {
   display: none;

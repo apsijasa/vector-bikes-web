@@ -139,14 +139,15 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
 <section class="section" id="retiro">
   <div class="wrap split">
     <div>
-      <span class="label">Retiro a domicilio</span>
+      {/* La keyword (servicio + comunas) es el heading; la frase de marca va como párrafo con el mismo estilo. */}
+      <h2 class="label">Retiro a domicilio en {shop.pickupComunas.join(" y ")}</h2>
       <p class="big-price mono">{formatClp(shop.pickupFeeClp)}</p>
-      <h2
+      <p
         class="sec-title"
-        style="font-family:var(--display);font-weight:400;font-size:clamp(1.3rem,2.4vw,1.8rem);line-height:1.25"
+        style="font-family:var(--display);font-weight:400;font-size:clamp(1.3rem,2.4vw,1.8rem);line-height:1.25;text-wrap:balance"
       >
         Vamos a buscarla y te la devolvemos.
-      </h2>
+      </p>
       <p style="margin-top:14px;color:var(--ink-2);max-width:48ch">
         Reservas igual que en el taller y eliges retiro. Pasamos en el bloque que elegiste y
         coordinamos la devolución por teléfono cuando esté lista.
@@ -191,14 +192,14 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
 <section class="section" id="preguntas">
   <div class="wrap">
     <div class="sec-head">
-      <span class="label">Preguntas</span>
-      <div><h2>Antes de reservar.</h2></div>
+      <h2 class="label">Preguntas frecuentes</h2>
+      <div><p class="sec-lead">Antes de reservar.</p></div>
     </div>
     <div class="faq">
       {
         VECTOR_BIKES_SITE.faq.map(({ q, a }, index) => (
           <details open={index === 0}>
-            <summary>{q}</summary>
+            <summary><h3>{q}</h3></summary>
             <p>{a}</p>
           </details>
         ))
