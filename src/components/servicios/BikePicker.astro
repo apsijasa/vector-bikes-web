@@ -1,0 +1,76 @@
+---
+import { BIKE_TYPES } from "../../content/site.ts";
+import { TIPO_INICIAL } from "../../lib/catalog.ts";
+
+/**
+ * Selector "Tu bicicleta": el único estado de la página. Sin JavaScript se oculta (los
+ * precios quedan en los de MTB y la tabla "Ver precios de todos los tipos" sigue abierta
+ * a todos). Con JavaScript cambia cada `[data-precios]` y cada `[data-tipo-nombre]`, y
+ * deja el tipo en la URL (`?bici=gravel`) para poder compartir el enlace.
+ */
+const inicial = BIKE_TYPES.find((type) => type.key === TIPO_INICIAL)!;
+---
+
+<noscript><style is:inline>.bike-pick{display:none}</style></noscript>
+<div class="bike-pick" role="group" aria-labelledby="bike-pick-title">
+  <div class="bike-pick-head">
+    <span id="bike-pick-title" class="bike-pick-title">Tu bicicleta</span>
+    <span class="bike-pick-help">Los precios de esta página cambian según el tipo que elijas.</span>
+  </div>
+  <div class="bike-pick-options">
+    {
+      BIKE_TYPES.map((type) => (
+        <button type="button" class="mode" data-tipo={type.key} aria-pressed={type.key === TIPO_INICIAL ? "true" : "false"}>
+          {type.label}
+        </button>
+      ))
+    }
+  </div>
+  <p class="sr-only" aria-live="polite" data-bike-status>Precios para {inicial.label}.</p>
+</div>
+
+<script>
+  const picker = document.querySelector<HTMLElement>(".bike-pick");
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(".bike-pick [data-tipo]"));
+  const status = document.querySelector<HTMLElement>("[data-bike-status]");
+
+  /** Lee `data-precios` sin romper la página si el atributo viniera mal formado. */
+  function preciosDe(element: HTMLElement): Record<string, string> | null {
+    try {
+      const value: unknown = JSON.parse(element.dataset.precios ?? "");
+      return value && typeof value === "object" ? (value as Record<string, string>) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function aplicar(tipo: string, actualizarUrl: boolean): void {
+    const elegido = buttons.find((button) => button.dataset.tipo === tipo);
+    if (!elegido) return;
+    const nombre = elegido.textContent?.trim() ?? tipo;
+    for (const button of buttons) {
+      button.setAttribute("aria-pressed", String(button === elegido));
+    }
+    for (const element of document.querySelectorAll<HTMLElement>("[data-precios]")) {
+      const texto = preciosDe(element)?.[tipo];
+      if (texto) element.textContent = texto;
+    }
+    for (const element of document.querySelectorAll<HTMLElement>("[data-tipo-nombre]")) {
+      element.textContent = nombre;
+    }
+    if (status) status.textContent = `Precios para ${nombre}.`;
+    if (actualizarUrl) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("bici", tipo);
+      window.history.replaceState(window.history.state, "", url);
+    }
+  }
+
+  if (picker && buttons.length > 0) {
+    for (const button of buttons) {
+      button.addEventListener("click", () => aplicar(button.dataset.tipo ?? "", true));
+    }
+    const desdeUrl = new URL(window.location.href).searchParams.get("bici");
+    if (desdeUrl) aplicar(desdeUrl, false);
+  }
+</script>

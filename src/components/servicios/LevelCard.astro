@@ -1,0 +1,28 @@
+---
+import type { Servicio } from "../../content/servicios.ts";
+import Price from "./Price.astro";
+
+interface Props {
+  servicio: Servicio;
+}
+
+/** Tarjeta de un nivel de mantención general. La destacada (Full) lleva borde `ink`. */
+const { servicio } = Astro.props;
+const tarjeta = servicio.tarjeta;
+---
+
+{
+  tarjeta && (
+    <article class:list={["level", { featured: tarjeta.destacada }]} id={servicio.id}>
+      <span class="label">{tarjeta.nivel}</span>
+      <h3>{tarjeta.titulo}</h3>
+      <Price servicio={servicio} class="level-price" />
+      <p>{servicio.resumen}</p>
+      {servicio.incluye && (
+        <ul>
+          {servicio.incluye.map((item) => <li>{item}</li>)}
+        </ul>
+      )}
+    </article>
+  )
+}

@@ -15,11 +15,10 @@ import {
   BRANCHES,
   BREADCRUMB_LABELS,
   GA4_MEASUREMENT_ID,
-  SERVICE_PRICES,
   VECTOR_BIKES_SITE,
 } from "../content/site.ts";
-import { priceAppliesTo } from "../lib/catalog.ts";
-import { grossOfNet } from "../lib/format.ts";
+import { SERVICIOS } from "../content/servicios.ts";
+import { netosPorTipo, priceAppliesTo, rangoBruto, type PreguntaFrecuente } from "../lib/catalog.ts";
 import "../styles/site.css";
 
 interface Props {
@@ -27,9 +26,14 @@ interface Props {
   description: string;
   path: string;
   noindex?: boolean;
+  /** Preguntas de la página para su `FAQPage`; la portada usa las de `VECTOR_BIKES_SITE.faq`. */
+  faq?: readonly PreguntaFrecuente[];
 }
 
-const { title, description, path, noindex = false } = Astro.props;
+const { title, description, path, noindex = false, faq } = Astro.props;
+const faqItems = faq ?? (path === "/" ? VECTOR_BIKES_SITE.faq : []);
+/** Marca el enlace del menú de la página en que se está. */
+const current = (href: string) => (href === path ? "page" : undefined);
 const canonical = new URL(path, Astro.site).href;
 const whatsappDigits = (import.meta.env.PUBLIC_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
 const whatsapp = whatsappDigits.length < 8 ? null : `https://wa.me/${whatsappDigits}`;
@@ -62,21 +66,20 @@ const ga4Snippet = ga4Id
   : "";
 
 /**
- * Catálogo derivado de `SERVICE_PRICES`, no escrito a mano, para que no se desincronice
- * cuando cambie un precio. Solo entran los servicios con precio: un `Offer` sin `price`
- * es peor que no declararlo. Los precios van en bruto, que es lo que paga el cliente.
+ * Catálogo derivado de `SERVICIOS` (src/content/servicios.ts), no escrito a mano, para que
+ * no se desincronice cuando cambie un precio. Solo entran los servicios con precio: un
+ * `Offer` sin `price` es peor que no declararlo. Los precios van en bruto, que es lo que
+ * paga el cliente.
  */
-const pricedServices = SERVICE_PRICES.flatMap((service) => {
-  const gross = Object.values(service.prices)
-    .filter((net): net is number => typeof net === "number")
-    .map(grossOfNet);
-  if (gross.length === 0) return [];
+const pricedServices = SERVICIOS.flatMap((service) => {
+  const range = rangoBruto(service);
+  if (!range) return [];
   return [
     {
-      name: service.name,
-      min: Math.min(...gross),
-      max: Math.max(...gross),
-      appliesTo: priceAppliesTo(service.prices),
+      name: service.nombre,
+      min: range.min,
+      max: range.max,
+      appliesTo: priceAppliesTo(netosPorTipo(service)),
     },
   ];
 });
@@ -226,11 +229,11 @@ const jsonLd = JSON.stringify({
     ...breadcrumbNodes,
     ...offerCatalogNodes,
     ...pickupNodes,
-    ...(path === "/"
+    ...(faqItems.length > 0
       ? [
           {
             "@type": "FAQPage",
-            mainEntity: VECTOR_BIKES_SITE.faq.map(({ q, a }) => ({
+            mainEntity: faqItems.map(({ q, a }) => ({
               "@type": "Question",
               name: q,
               acceptedAnswer: { "@type": "Answer", text: a },
@@ -289,8 +292,8 @@ const jsonLd = JSON.stringify({
         <nav class="nav" aria-label="Principal">
           <a href="/#como-funciona">Cómo funciona</a>
           <a href="/#retiro">Retiro a domicilio</a>
-          <a href="/sucursales">Sucursales</a>
-          <a href="/servicios">Servicios y precios</a>
+          <a href="/sucursales" aria-current={current("/sucursales")}>Sucursales</a>
+          <a href="/servicios" aria-current={current("/servicios")}>Servicios y precios</a>
           <a href="/#preguntas">Preguntas</a>
           <a href="/#reservar" class="btn">Reservar hora</a>
         </nav>

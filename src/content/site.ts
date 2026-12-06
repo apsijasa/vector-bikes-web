@@ -50,58 +50,12 @@ const islandShop: BookingShop = {
 
 export type BikeTypeKey = "mtb" | "ruta" | "gravel" | "urbana" | "ebike";
 
-export type ServiceFamilyKey = "general" | "suspension" | "ruedas";
-
-export type ServiceFamily = {
-  key: ServiceFamilyKey;
-  /** Título del H2 que agrupa la familia en /servicios. */
-  title: string;
-};
-
-/** Orden en que se muestran las familias en /servicios. */
-export const SERVICE_FAMILIES: readonly ServiceFamily[] = [
-  { key: "general", title: "Mantención general" },
-  { key: "suspension", title: "Suspensión: horquilla y shock" },
-  { key: "ruedas", title: "Ruedas y tubeless" },
-];
-
-export type ServicePrice = {
-  name: string;
-  family: ServiceFamilyKey;
-  /** Precio neto (sin IVA) del catálogo, en pesos, por tipo de bicicleta; la página suma el IVA. Sin valor: "Consultar". */
-  prices: Partial<Record<BikeTypeKey, number>>;
-};
-
 export const BIKE_TYPES: readonly { key: BikeTypeKey; label: string }[] = [
   { key: "mtb", label: "MTB" },
   { key: "ruta", label: "Ruta" },
   { key: "gravel", label: "Gravel" },
   { key: "urbana", label: "Urbana" },
   { key: "ebike", label: "E-bike" },
-];
-
-// Copia del catálogo de /taller/catalogo (22-11-2026), con nombres para el cliente (24-11-2026).
-// Si cambia un precio allá, se cambia aquí.
-export const SERVICE_PRICES: readonly ServicePrice[] = [
-  { name: "Mantención básica de shock", family: "suspension", prices: {} },
-  { name: "Mantención full de shock", family: "suspension", prices: {} },
-  { name: "Mantención full de horquilla", family: "suspension", prices: {} },
-  {
-    name: "Relleno de líquido tubeless",
-    family: "ruedas",
-    prices: { mtb: 15000, ruta: 10000, gravel: 10000, urbana: 10000, ebike: 15000 },
-  },
-  { name: "Servicio básico de horquilla", family: "suspension", prices: { mtb: 35000 } },
-  {
-    name: "Servicio de mantención básico",
-    family: "general",
-    prices: { mtb: 54900, ruta: 54900, gravel: 54900, urbana: 54900 },
-  },
-  {
-    name: "Servicio de mantención full",
-    family: "general",
-    prices: { mtb: 77500, ruta: 77500, gravel: 77500 },
-  },
 ];
 
 export type ShopBranch = {
@@ -213,7 +167,7 @@ export const VECTOR_BIKES_SITE = {
   services: {
     // Keyword comercial al inicio; "taller de bicicletas Vitacura" le pertenece a la portada.
     title: "Precios de mantención de bicicletas | Vector Bikes, Vitacura",
-    // Sin precios en cifras: quedarían escritos a mano y se desincronizarían de SERVICE_PRICES.
+    // Sin precios en cifras: quedarían escritos a mano y se desincronizarían de src/content/servicios.ts.
     description:
       "Precios de mantención de bicicletas MTB, ruta, gravel, urbana y e-bike, con IVA incluido. Taller en Av. Kennedy 7666, Vitacura. Reserva tu hora en línea.",
   },
@@ -241,6 +195,9 @@ export const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {
 };
 
 export const BOOKING_URL = "https://llave15.cl/vector-bikes/reservar";
+
+/** WhatsApp del cierre de /servicios: "Consultar por WhatsApp". */
+export const WHATSAPP_URL = "https://wa.me/56976234264";
 
 /**
  * ID de medición de GA4. No es un secreto: viaja en el HTML de toda página con GA4.
