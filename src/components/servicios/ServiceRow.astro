@@ -1,0 +1,24 @@
+---
+import type { Servicio } from "../../content/servicios.ts";
+import Price from "./Price.astro";
+
+interface Props {
+  servicio: Servicio;
+}
+
+/** Fila desplegable: `<details>` nativo, cerrado al cargar, con todo su contenido en el HTML inicial. */
+const { servicio } = Astro.props;
+---
+
+<details id={servicio.id}>
+  <summary>
+    <span><b>{servicio.nombre}</b><small>{servicio.resumen}</small></span>
+    <Price servicio={servicio} />
+  </summary>
+  {servicio.incluye && (
+    <ul>
+      {servicio.incluye.map((item) => <li>{item}</li>)}
+    </ul>
+  )}
+  {servicio.nota && <p>{servicio.nota}</p>}
+</details>

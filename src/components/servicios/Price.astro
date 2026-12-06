@@ -1,0 +1,18 @@
+---
+import type { Servicio } from "../../content/servicios.ts";
+import { cambiaPorTipo, precioTexto, preciosTexto, TIPO_INICIAL } from "../../lib/catalog.ts";
+
+interface Props {
+  servicio: Servicio;
+  class?: string;
+}
+
+/**
+ * Precio de un servicio para el tipo inicial, renderizado en el servidor. Si cambia según
+ * la bicicleta, lleva los textos de todos los tipos en `data-precios` para el selector.
+ */
+const { servicio, class: className = "price" } = Astro.props;
+const porTipo = cambiaPorTipo(servicio) ? JSON.stringify(preciosTexto(servicio)) : undefined;
+---
+
+<span class={className} data-precios={porTipo}>{precioTexto(servicio, TIPO_INICIAL)}</span>

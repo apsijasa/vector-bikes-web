@@ -605,3 +605,7 @@ p {
     --dur: 0ms;
   }
 }
+.nav a[aria-current="page"]:not(.btn) {
+  color: var(--ink);
+  font-weight: 600;
+}
