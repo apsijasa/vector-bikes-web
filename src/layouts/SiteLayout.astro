@@ -289,12 +289,19 @@ const jsonLd = JSON.stringify({
     <header class="site-head">
       <div class="wrap">
         <a href="/" class="wordmark" aria-label={`${VECTOR_BIKES_SITE.name}, inicio`}></a>
-        <nav class="nav" aria-label="Principal">
-          <a href="/#como-funciona">Cómo funciona</a>
-          <a href="/#retiro">Retiro a domicilio</a>
-          <a href="/sucursales" aria-current={current("/sucursales")}>Sucursales</a>
-          <a href="/servicios" aria-current={current("/servicios")}>Servicios y precios</a>
-          <a href="/#preguntas">Preguntas</a>
+        <nav class="nav" aria-label="Principal" data-nav>
+          {/* Visible solo en pantallas angostas y solo con JavaScript (el script le quita `hidden`). */}
+          <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" hidden>
+            <span class="nav-toggle-icon" aria-hidden="true"></span>
+            Menú
+          </button>
+          <div class="nav-links" id="nav-links">
+            <a href="/#como-funciona">Cómo funciona</a>
+            <a href="/#retiro">Retiro a domicilio</a>
+            <a href="/sucursales" aria-current={current("/sucursales")}>Sucursales</a>
+            <a href="/servicios" aria-current={current("/servicios")}>Servicios y precios</a>
+            <a href="/#preguntas">Preguntas</a>
+          </div>
           <a href="/#reservar" class="btn">Reservar hora</a>
         </nav>
       </div>
@@ -350,5 +357,30 @@ const jsonLd = JSON.stringify({
         </a>
       )
     }
+    <script>
+      // Menú móvil: abre y cierra la lista de enlaces; se cierra al elegir un enlace, con Escape
+      // o al tocar fuera.
+      const nav = document.querySelector<HTMLElement>("[data-nav]");
+      const toggle = nav?.querySelector<HTMLButtonElement>(".nav-toggle");
+      if (nav && toggle) {
+        const setOpen = (open: boolean) => {
+          toggle.setAttribute("aria-expanded", String(open));
+          nav.toggleAttribute("data-open", open);
+        };
+        toggle.hidden = false;
+        nav.classList.add("has-toggle");
+        toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+        nav.querySelectorAll(".nav-links a").forEach((link) => link.addEventListener("click", () => setOpen(false)));
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && nav.hasAttribute("data-open")) {
+            setOpen(false);
+            toggle.focus();
+          }
+        });
+        document.addEventListener("click", (event) => {
+          if (nav.hasAttribute("data-open") && !nav.contains(event.target as Node)) setOpen(false);
+        });
+      }
+    </script>
   </body>
 </html>
