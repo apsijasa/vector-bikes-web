@@ -2,7 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  BIKE_TYPES,
   BOOKING_URL,
   BRANCHES,
   VECTOR_BIKES_SITE,
@@ -10,13 +9,11 @@ import {
 } from "../src/content/site.ts";
 import { CATEGORIAS, SERVICIOS } from "../src/content/servicios.ts";
 import {
-  cambiaPorTipo,
-  netosPorTipo,
-  preciosServicios,
   precioTexto,
   preguntasServicios,
-  priceAppliesTo,
   respuestaCuantoCuesta,
+  resumenPrecios,
+  serviciosConOferta,
   serviciosDe,
 } from "../src/lib/catalog.ts";
 import { formatClp, grossOfNet } from "../src/lib/format.ts";
@@ -117,7 +114,7 @@ describe("portada de Vector Bikes", () => {
     expect(layout).toContain('"@type": "BreadcrumbList"');
     // El catálogo se deriva de SERVICIOS, nunca se escribe a mano: si alguien lo
     // reemplaza por precios literales, se desincroniza de /servicios.
-    expect(layout).toContain("SERVICIOS.flatMap(");
+    expect(layout).toContain("serviciosConOferta().flatMap(");
     expect(layout).not.toMatch(/"price": "\d+"/);
     expect(read("src/pages/index.astro")).toContain("export const prerender = true;");
   });
@@ -133,8 +130,7 @@ describe("portada de Vector Bikes", () => {
     expect(layout).toContain("hasOfferCatalog:");
     expect(layout).toContain('new URL("/servicios#catalogo", Astro.site)');
     expect(read("src/pages/servicios.astro")).toContain('id="catalogo"');
-    // Cada oferta dice a qué bicicletas aplica su precio y que el IVA va incluido.
-    expect(layout).toContain("appliesTo: priceAppliesTo(netosPorTipo(service))");
+    // Cada oferta declara que el IVA va incluido.
     expect(layout).toContain("valueAddedTaxIncluded: true");
     // El retiro tiene identidad propia y apunta a su sección de la portada.
     expect(layout).toContain('new URL("/#retiro", Astro.site)');
@@ -144,17 +140,11 @@ describe("portada de Vector Bikes", () => {
     expect(VECTOR_BIKES_SITE.instagramUrl).toBe("https://www.instagram.com/vector.bikes");
   });
 
-  it("describe a qué bicicletas aplica el precio de cada servicio", () => {
-    expect(priceAppliesTo({ mtb: 35000 })).toBe("Precio para MTB.");
-    expect(priceAppliesTo({ urbana: 10000 })).toBe("Precio para urbana.");
-    expect(priceAppliesTo({ mtb: 1, ebike: 1 })).toBe("Precio para MTB y e-bike.");
-    expect(priceAppliesTo({ mtb: 1, ruta: 1, gravel: 1 })).toBe("Precio para MTB, ruta y gravel.");
-    // Sin precio no hay oferta que describir; con precio en todos los tipos no hace falta acotar.
-    expect(priceAppliesTo({})).toBe("");
-    expect(priceAppliesTo({ mtb: 1, ruta: 1, gravel: 1, urbana: 1, ebike: 1 })).toBe("");
-    // Con los datos reales: la mantención full tiene precio solo para estos tres tipos.
-    const full = SERVICIOS.find((service) => service.id === "mantencion-full")!;
-    expect(priceAppliesTo(netosPorTipo(full))).toBe("Precio para MTB, ruta y gravel.");
+  it("da una oferta a cada servicio con monto fijo, sin repetir la Full", () => {
+    const ids = serviciosConOferta().map((servicio) => servicio.id);
+    expect(ids).toHaveLength(21);
+    expect(ids).not.toContain("mantencion-full");
+    expect(ids).not.toContain("reemplazo-rayo");
   });
 
   it("nunca importa código de la plataforma", () => {
@@ -191,60 +181,64 @@ describe("servicios y precios", () => {
     ]);
   });
 
-  it("publica solo los cuatro precios vigentes, con IVA incluido", () => {
-    const publicados = Object.fromEntries(
-      SERVICIOS.filter((servicio) => servicio.id !== "full-rigida").flatMap((servicio) =>
-        BIKE_TYPES.some((type) => precioTexto(servicio, type.key) !== "Consultar")
-          ? [[servicio.id, BIKE_TYPES.map((type) => precioTexto(servicio, type.key))]]
-          : [],
-      ),
-    );
-    expect(publicados).toEqual({
-      "mantencion-basica": ["$65.331", "$65.331", "$65.331", "$65.331", "Consultar"],
-      "mantencion-full": ["$92.225", "$92.225", "$92.225", "Consultar", "Consultar"],
-      "horquilla-basico": ["$41.650", "Consultar", "Consultar", "Consultar", "Consultar"],
-      "relleno-tubeless": ["$17.850", "$11.900", "$11.900", "$11.900", "$17.850"],
+  it("publica el precio de cada servicio, con IVA incluido", () => {
+    expect(Object.fromEntries(SERVICIOS.map((servicio) => [servicio.id, precioTexto(servicio)]))).toEqual({
+      "mantencion-basica": "$38.675",
+      "mantencion-media": "$65.331",
+      "mantencion-full": "Desde $92.225",
+      "full-rigida": "$92.225",
+      "full-triatlon": "$126.735",
+      "full-doble-suspension": "$126.735",
+      "horquilla-basico": "$41.650",
+      "horquilla-full": "$71.400",
+      "shock-basica": "$53.550",
+      "shock-full": "$71.400",
+      "retractil-hidraulico": "$71.400",
+      "retractil-mecanico": "$29.750",
+      "relleno-tubeless": "$11.900",
+      "armado-tubeless": "$41.650",
+      "centrado-ruedas": "$23.800",
+      "armado-ruedas": "$41.650",
+      "reemplazo-rayo": "Variable",
+      "cambio-neumatico": "$7.140",
+      "rodamientos-mazas": "$17.850",
+      "armado-bicicleta": "$35.700",
+      "sangrado-frenos": "$23.800",
+      "rodamientos-cuadro": "$41.650",
+      "empacado": "$35.700",
     });
-    // La Full rígida XC o ruta repite el precio de la Full; doble suspensión y triatlón se consultan.
-    const rigida = SERVICIOS.find((servicio) => servicio.id === "full-rigida")!;
-    expect(BIKE_TYPES.map((type) => precioTexto(rigida, type.key))).toEqual(publicados["mantencion-full"]);
     // Precios netos enteros y positivos.
     for (const servicio of SERVICIOS) {
-      for (const neto of Object.values(netosPorTipo(servicio))) {
-        expect(Number.isInteger(neto) && neto! > 0, servicio.id).toBe(true);
-      }
+      if (servicio.precio === null) continue;
+      expect(Number.isInteger(servicio.precio) && servicio.precio > 0, servicio.id).toBe(true);
     }
-    // La tabla de todos los tipos no repite la variante con el mismo precio.
-    expect(preciosServicios(SERVICIOS).map((fila) => fila.nombre)).toEqual([
-      "Mantención básica",
-      "Mantención full",
-      "Horquilla · Servicio básico",
-      "Relleno de líquido tubeless",
-    ]);
   });
 
-  it("deja que el selector cambie solo los precios que dependen de la bicicleta", () => {
-    const cambian = SERVICIOS.filter(cambiaPorTipo).map((servicio) => servicio.id);
-    expect(cambian).toEqual([
-      "mantencion-basica",
-      "mantencion-full",
-      "full-rigida",
-      "horquilla-basico",
-      "relleno-tubeless",
-    ]);
-    expect(read("src/components/servicios/Price.astro")).toContain("data-precios={porTipo}");
-    const picker = read("src/components/servicios/BikePicker.astro");
-    expect(picker).toContain("aria-pressed");
-    expect(picker).toContain('searchParams.set("bici", tipo)');
-    // Sin JavaScript el selector se oculta y queda la tabla con todos los tipos.
-    expect(picker).toContain("<noscript>");
+  it("muestra el detalle de lo que incluye cada servicio", () => {
+    for (const servicio of SERVICIOS) {
+      expect(servicio.incluye.length, servicio.id).toBeGreaterThan(0);
+      for (const item of servicio.incluye) expect(item, servicio.id).toMatch(/\.$/);
+    }
+    // Cada variante de la Full trae su lista completa, no "la lista de arriba".
+    for (const id of ["full-rigida", "full-triatlon", "full-doble-suspension"]) {
+      expect(SERVICIOS.find((servicio) => servicio.id === id)!.incluye.length, id).toBeGreaterThanOrEqual(13);
+    }
+    expect(read("src/components/servicios/ServiceRow.astro")).toContain("servicio.incluye.map(");
+    expect(read("src/components/servicios/LevelCard.astro")).toContain("servicio.incluye");
+  });
+
+  it("resume todos los precios por categoría en el catálogo", () => {
+    const resumen = resumenPrecios();
+    expect(resumen.map((grupo) => grupo.titulo)).toEqual(CATEGORIAS.map((categoria) => categoria.titulo));
+    // Todos los servicios salvo la tarjeta "desde" de la Full.
+    expect(resumen.flatMap((grupo) => grupo.filas)).toHaveLength(SERVICIOS.length - 1);
     expect(page()).toContain('id="catalogo"');
-    expect(page()).toContain("<span data-tipo-nombre>");
+    expect(page()).toContain("resumenPrecios()");
   });
 
   it("responde cuánto cuesta una mantención con precios del archivo de datos", () => {
     expect(respuestaCuantoCuesta()).toBe(
-      "La mantención básica parte en $65.331 y la full en $92.225 para MTB, ruta y gravel, con IVA incluido. Para otros tipos de bicicleta, cuéntanos al reservar y te confirmamos el valor.",
+      "La mantención básica cuesta $38.675, la media $65.331 y la full va de $92.225 a $126.735 según tu bicicleta, con IVA incluido.",
     );
     const preguntas = preguntasServicios();
     expect(preguntas).toHaveLength(4);
@@ -269,7 +263,7 @@ describe("servicios y precios", () => {
     expect(page()).toContain("{categoria.numero} · {categoria.titulo}");
   });
 
-  it("muestra los montos en pesos chilenos y Consultar donde no hay precio", () => {
+  it("muestra los montos en pesos chilenos", () => {
     expect(formatClp(54900)).toBe("$54.900");
     expect(formatClp(15000)).toBe("$15.000");
     expect(formatClp(500)).toBe("$500");
@@ -286,6 +280,8 @@ describe("servicios y precios", () => {
     expect(grossOfNet(15000)).toBe(17850);
     expect(grossOfNet(77500)).toBe(92225);
     expect(read("src/lib/catalog.ts")).toContain("grossOfNet(neto)");
+    expect(grossOfNet(32500)).toBe(38675);
+    expect(grossOfNet(106500)).toBe(126735);
     expect(page()).toContain("IVA incluido");
   });
 

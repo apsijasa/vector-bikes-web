@@ -1,22 +1,20 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
-import BikePicker from "../components/servicios/BikePicker.astro";
 import LevelCard from "../components/servicios/LevelCard.astro";
 import ServiceRow from "../components/servicios/ServiceRow.astro";
-import { BIKE_TYPES, BOOKING_URL, VECTOR_BIKES_SITE, WHATSAPP_URL } from "../content/site.ts";
-import { CATEGORIAS, SERVICIOS } from "../content/servicios.ts";
-import { preciosServicios, preguntasServicios, serviciosDe, TIPO_INICIAL } from "../lib/catalog.ts";
+import { BOOKING_URL, VECTOR_BIKES_SITE, WHATSAPP_URL } from "../content/site.ts";
+import { CATEGORIAS } from "../content/servicios.ts";
+import { preguntasServicios, resumenPrecios, serviciosDe } from "../lib/catalog.ts";
 import "../styles/servicios.css";
 
 export const prerender = true;
 
-const tipoInicial = BIKE_TYPES.find((type) => type.key === TIPO_INICIAL)!;
 const general = CATEGORIAS.find((categoria) => categoria.key === "general")!;
 const resto = CATEGORIAS.filter((categoria) => categoria.key !== "general");
 const niveles = serviciosDe("general").filter((servicio) => servicio.tarjeta);
 const variantesFull = serviciosDe("general").filter((servicio) => !servicio.tarjeta);
-/** Los servicios con precio, para la tabla de todos los tipos (también sirve sin JavaScript). */
-const conPrecio = preciosServicios(SERVICIOS);
+/** Todos los precios en una tabla, por categoría. */
+const resumen = resumenPrecios();
 const preguntas = preguntasServicios();
 ---
 
@@ -31,8 +29,8 @@ const preguntas = preguntasServicios();
       <span class="label">{VECTOR_BIKES_SITE.heroLabel}</span>
       <h1>Servicios y precios.</h1>
       <p class="lede">
-        Precios en pesos, con IVA incluido. Elige tu tipo de bicicleta y abre cada servicio para ver qué
-        incluye. Si aparece algo que no estaba en tu descripción, te llamamos antes de hacerlo.
+        Precios en pesos, con IVA incluido. Abre cada servicio para ver todo lo que incluye. Si
+        aparece algo que no estaba en tu descripción, te llamamos antes de hacerlo.
       </p>
       <nav class="svc-index" aria-label="Categorías">
         {CATEGORIAS.map((categoria) => <a href={`#${categoria.key}`}>{categoria.numero} {categoria.titulo}</a>)}
@@ -41,31 +39,35 @@ const preguntas = preguntasServicios();
   </section>
 
   <div class="wrap svc-pick">
-    <BikePicker />
     {/* `id` para que resuelva el `@id` del `OfferCatalog` del schema. */}
     <details class="all-prices" id="catalogo">
-      <summary>Ver precios de todos los tipos</summary>
+      <summary>Ver resumen de precios</summary>
       <div class="all-prices-box">
         <table>
-          <caption class="sr-only">Precios con IVA incluido, por tipo de bicicleta</caption>
+          <caption class="sr-only">Precios con IVA incluido</caption>
           <thead>
             <tr>
               <th scope="col">Servicio</th>
-              {BIKE_TYPES.map((type) => <th scope="col">{type.label}</th>)}
+              <th scope="col">Precio con IVA</th>
             </tr>
           </thead>
-          <tbody>
-            {
-              conPrecio.map((fila) => (
-                <tr>
-                  <th scope="row">{fila.nombre}</th>
-                  {BIKE_TYPES.map((type) => <td>{fila.precios[type.key]}</td>)}
+          {
+            resumen.map((grupo) => (
+              <tbody>
+                <tr class="group">
+                  <th scope="colgroup" colspan="2">{grupo.titulo}</th>
                 </tr>
-              ))
-            }
-          </tbody>
+                {grupo.filas.map((fila) => (
+                  <tr>
+                    <th scope="row">{fila.nombre}</th>
+                    <td>{fila.precio}</td>
+                  </tr>
+                ))}
+              </tbody>
+            ))
+          }
         </table>
-        <p>Todo lo que no está en esta tabla se cotiza: dice “Consultar”.</p>
+        <p>Los precios son por el trabajo: no incluyen repuestos.</p>
       </div>
     </details>
   </div>
@@ -76,13 +78,13 @@ const preguntas = preguntasServicios();
         <h2 class="label" id={`h-${general.key}`}>{general.numero} · {general.titulo}</h2>
         <div>
           <p class="sec-lead">{general.lema}</p>
-          <p>Precio para <span data-tipo-nombre>{tipoInicial.label}</span>. {general.bajada}</p>
+          <p>{general.bajada}</p>
         </div>
       </div>
       <div class="levels">
         {niveles.map((servicio) => <LevelCard servicio={servicio} />)}
       </div>
-      <h3 class="variants-title">La Full cambia según tu bicicleta.</h3>
+      <h3 class="variants-title">La Full según tu bicicleta.</h3>
       <div class="svc">
         {variantesFull.map((servicio) => <ServiceRow servicio={servicio} />)}
       </div>

@@ -17,8 +17,7 @@ import {
   GA4_MEASUREMENT_ID,
   VECTOR_BIKES_SITE,
 } from "../content/site.ts";
-import { SERVICIOS } from "../content/servicios.ts";
-import { netosPorTipo, priceAppliesTo, rangoBruto, type PreguntaFrecuente } from "../lib/catalog.ts";
+import { precioBruto, serviciosConOferta, type PreguntaFrecuente } from "../lib/catalog.ts";
 import "../styles/site.css";
 
 interface Props {
@@ -67,21 +66,13 @@ const ga4Snippet = ga4Id
 
 /**
  * Catálogo derivado de `SERVICIOS` (src/content/servicios.ts), no escrito a mano, para que
- * no se desincronice cuando cambie un precio. Solo entran los servicios con precio: un
+ * no se desincronice cuando cambie un precio. Solo entran los servicios con monto fijo: un
  * `Offer` sin `price` es peor que no declararlo. Los precios van en bruto, que es lo que
  * paga el cliente.
  */
-const pricedServices = SERVICIOS.flatMap((service) => {
-  const range = rangoBruto(service);
-  if (!range) return [];
-  return [
-    {
-      name: service.nombre,
-      min: range.min,
-      max: range.max,
-      appliesTo: priceAppliesTo(netosPorTipo(service)),
-    },
-  ];
+const pricedServices = serviciosConOferta().flatMap((service) => {
+  const price = precioBruto(service);
+  return price === null ? [] : [{ name: service.nombre, price }];
 });
 
 const hasCatalog = path === "/servicios" && pricedServices.length > 0;
@@ -159,14 +150,11 @@ const offerCatalogNodes = hasCatalog
         itemListElement: pricedServices.map((service) => ({
           "@type": "Offer",
           itemOffered: { "@type": "Service", name: service.name },
-          ...(service.appliesTo ? { description: service.appliesTo } : {}),
           priceCurrency: "CLP",
           // Siempre `priceSpecification`, para declarar el IVA incluido en todas las ofertas.
           priceSpecification: {
             "@type": "PriceSpecification",
-            ...(service.min === service.max
-              ? { price: String(service.min) }
-              : { minPrice: String(service.min), maxPrice: String(service.max) }),
+            price: String(service.price),
             priceCurrency: "CLP",
             valueAddedTaxIncluded: true,
           },
@@ -289,12 +277,19 @@ const jsonLd = JSON.stringify({
     <header class="site-head">
       <div class="wrap">
         <a href="/" class="wordmark" aria-label={`${VECTOR_BIKES_SITE.name}, inicio`}></a>
-        <nav class="nav" aria-label="Principal">
-          <a href="/#como-funciona">Cómo funciona</a>
-          <a href="/#retiro">Retiro a domicilio</a>
-          <a href="/sucursales" aria-current={current("/sucursales")}>Sucursales</a>
-          <a href="/servicios" aria-current={current("/servicios")}>Servicios y precios</a>
-          <a href="/#preguntas">Preguntas</a>
+        <nav class="nav" aria-label="Principal" data-nav>
+          {/* Visible solo en pantallas angostas y solo con JavaScript (el script le quita `hidden`). */}
+          <button type="button" class="nav-toggle" aria-expanded="false" aria-controls="nav-links" hidden>
+            <span class="nav-toggle-icon" aria-hidden="true"></span>
+            Menú
+          </button>
+          <div class="nav-links" id="nav-links">
+            <a href="/#como-funciona">Cómo funciona</a>
+            <a href="/#retiro">Retiro a domicilio</a>
+            <a href="/sucursales" aria-current={current("/sucursales")}>Sucursales</a>
+            <a href="/servicios" aria-current={current("/servicios")}>Servicios y precios</a>
+            <a href="/#preguntas">Preguntas</a>
+          </div>
           <a href="/#reservar" class="btn">Reservar hora</a>
         </nav>
       </div>
@@ -350,5 +345,30 @@ const jsonLd = JSON.stringify({
         </a>
       )
     }
+    <script>
+      // Menú móvil: abre y cierra la lista de enlaces; se cierra al elegir un enlace, con Escape
+      // o al tocar fuera.
+      const nav = document.querySelector<HTMLElement>("[data-nav]");
+      const toggle = nav?.querySelector<HTMLButtonElement>(".nav-toggle");
+      if (nav && toggle) {
+        const setOpen = (open: boolean) => {
+          toggle.setAttribute("aria-expanded", String(open));
+          nav.toggleAttribute("data-open", open);
+        };
+        toggle.hidden = false;
+        nav.classList.add("has-toggle");
+        toggle.addEventListener("click", () => setOpen(toggle.getAttribute("aria-expanded") !== "true"));
+        nav.querySelectorAll(".nav-links a").forEach((link) => link.addEventListener("click", () => setOpen(false)));
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && nav.hasAttribute("data-open")) {
+            setOpen(false);
+            toggle.focus();
+          }
+        });
+        document.addEventListener("click", (event) => {
+          if (nav.hasAttribute("data-open") && !nav.contains(event.target as Node)) setOpen(false);
+        });
+      }
+    </script>
   </body>
 </html>

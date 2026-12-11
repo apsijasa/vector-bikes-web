@@ -175,6 +175,11 @@ p {
   align-items: center;
   gap: 28px;
 }
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
 .nav a:not(.btn) {
   text-decoration: none;
   font-size: 0.9rem;
@@ -220,9 +225,103 @@ p {
   background: var(--ink);
   color: var(--on-ink);
 }
+/* menú móvil */
+.nav-toggle {
+  display: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+.nav-toggle[hidden] {
+  display: none !important;
+}
+.nav-toggle-icon,
+.nav-toggle-icon::before,
+.nav-toggle-icon::after {
+  display: block;
+  width: 16px;
+  height: 2px;
+  background: currentColor;
+  transition: transform var(--dur) var(--ease), opacity var(--dur) var(--ease);
+}
+.nav-toggle-icon {
+  position: relative;
+}
+.nav-toggle-icon::before,
+.nav-toggle-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+.nav-toggle-icon::before {
+  top: -5px;
+}
+.nav-toggle-icon::after {
+  top: 5px;
+}
+.nav[data-open] .nav-toggle-icon {
+  background: transparent;
+}
+.nav[data-open] .nav-toggle-icon::before {
+  transform: translateY(5px) rotate(45deg);
+}
+.nav[data-open] .nav-toggle-icon::after {
+  transform: translateY(-5px) rotate(-45deg);
+}
 @media (max-width: 820px) {
-  .nav a:not(.btn) {
+  .nav {
+    gap: 10px;
+  }
+  .nav .btn {
+    padding: 0 16px;
+  }
+  /* Sin JavaScript los enlaces bajan a una fila propia en vez de desaparecer. */
+  .nav:not(.has-toggle) {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .nav:not(.has-toggle) .nav-links {
+    flex-wrap: wrap;
+    gap: 4px 18px;
+  }
+  .has-toggle .nav-toggle {
+    display: inline-flex;
+  }
+  .has-toggle .nav-links {
     display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 4px clamp(16px, 4vw, 40px) 16px;
+    background: var(--ground);
+    border-bottom: 1px solid var(--rule);
+  }
+  .has-toggle[data-open] .nav-links {
+    display: flex;
+  }
+  .has-toggle .nav-links a {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    border-bottom: 1px solid var(--rule);
+    font-size: 1.02rem;
+    color: var(--ink);
+  }
+  .has-toggle .nav-links a:last-child {
+    border-bottom: 0;
   }
 }
 
