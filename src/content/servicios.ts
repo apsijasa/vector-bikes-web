@@ -1,22 +1,16 @@
-import type { BikeTypeKey } from "./site.ts";
-
 /**
- * Fuente única de /servicios: cada servicio, su texto y su precio. La página, el catálogo
+ * Fuente única de /servicios: cada servicio, su detalle y su precio. La página, el catálogo
  * del schema y la respuesta de "¿cuánto cuesta?" salen de aquí; cambiar un precio es
  * editar una línea.
  *
- * Los precios son NETOS (sin IVA), igual que el catálogo de /taller/catalogo, del que son
- * copia (22-11-2026); la página suma el IVA. `null` = "Consultar". Solo cuatro servicios
- * tienen precio publicado; los valores referenciales del documento del taller NO se
- * publican hasta que se confirmen.
+ * Los precios son NETOS (sin IVA), copia de la lista de precios del taller (11-12-2026);
+ * la página suma el IVA. `null` = "Consultar", o el texto de `precioEtiqueta` si lo hay.
  */
 
 export type CategoriaKey = "general" | "suspension" | "retractil" | "ruedas" | "otros";
 
-/** Neto en pesos; `null` = "Consultar". */
+/** Neto en pesos; `null` = sin monto fijo. */
 export type Precio = number | null;
-
-export type PrecioPorTipo = Readonly<Record<BikeTypeKey, Precio>>;
 
 export interface Servicio {
   id: string;
@@ -25,14 +19,19 @@ export interface Servicio {
   nombre: string;
   /** Una línea, bajo el nombre. */
   resumen: string;
-  /** Lista al desplegar. */
-  incluye?: readonly string[];
-  /** Letra chica al desplegar. */
+  /** Detalle de lo que incluye, punto por punto. */
+  incluye: readonly string[];
+  /** Letra chica bajo el detalle. */
   nota?: string;
-  /** Único, o por tipo de bicicleta. */
-  precio: Precio | PrecioPorTipo;
-  /** Solo los niveles de mantención general, que se muestran como tarjeta. */
-  tarjeta?: { nivel: string; titulo: string; destacada?: boolean };
+  precio: Precio;
+  /** Texto en lugar de "Consultar" cuando no hay monto fijo (ej. "Variable"). */
+  precioEtiqueta?: string;
+  /**
+   * Solo los niveles de mantención general, que se muestran como tarjeta. `desde`: el precio
+   * es el más bajo de sus variantes y se muestra como "Desde …"; no entra al catálogo del
+   * schema, porque cada variante ya tiene su oferta.
+   */
+  tarjeta?: { nivel: string; titulo: string; destacada?: boolean; desde?: boolean };
 }
 
 export interface Categoria {
@@ -42,7 +41,7 @@ export interface Categoria {
   titulo: string;
   /** Frase de marca del encabezado de la sección. */
   lema: string;
-  /** Bajada del encabezado; en "general" la arma la página con el tipo elegido. */
+  /** Bajada del encabezado. */
   bajada: string;
 }
 
@@ -53,7 +52,7 @@ export const CATEGORIAS: readonly Categoria[] = [
     titulo: "Mantención general",
     lema: "Tres niveles, según el uso.",
     bajada:
-      "Ningún nivel incluye repuestos: si hace falta uno, te avisamos el valor antes de instalarlo.",
+      "Precios con IVA incluido. Ningún nivel incluye repuestos: si hace falta uno, te avisamos el valor antes de instalarlo.",
   },
   {
     key: "suspension",
@@ -85,51 +84,12 @@ export const CATEGORIAS: readonly Categoria[] = [
   },
 ];
 
-// Precios netos publicados hoy (copia del catálogo de /taller/catalogo).
-const MANTENCION_BASICA: PrecioPorTipo = {
-  mtb: 54900,
-  ruta: 54900,
-  gravel: 54900,
-  urbana: 54900,
-  ebike: null,
-};
-const MANTENCION_FULL: PrecioPorTipo = {
-  mtb: 77500,
-  ruta: 77500,
-  gravel: 77500,
-  urbana: null,
-  ebike: null,
-};
-const HORQUILLA_BASICO: PrecioPorTipo = {
-  mtb: 35000,
-  ruta: null,
-  gravel: null,
-  urbana: null,
-  ebike: null,
-};
-const RELLENO_TUBELESS: PrecioPorTipo = {
-  mtb: 15000,
-  ruta: 10000,
-  gravel: 10000,
-  urbana: 10000,
-  ebike: 15000,
-};
-
-const FULL_INCLUYE = [
-  "Limpieza general y desarmada completa.",
-  "Cambio de piolas y fundas de transmisión y frenos, si aplica.",
-  "Cadena: revisión y lubricación.",
-  "Frenos: pastillas, disco y aire en el sistema.",
-  "Limpieza y engrase de rodamientos de motor y dirección.",
-  "Centrado de ruedas y ajuste de rayos.",
-  "Engrase de rodamientos de maza delantera y trasera.",
-  "Desarme, limpieza y engrase de núcleo y pata de cambio.",
-  "Calibración completa y ajuste con torquímetro.",
-  "Revisión de aire en neumáticos.",
-] as const;
+const FULL_RIGIDA = 77500;
+const FULL_TRIATLON = 106500;
+const FULL_DOBLE = 106500;
 
 export const SERVICIOS: readonly Servicio[] = [
-  // 01 · Mantención general: tres tarjetas y tres variantes de la Full.
+  // 01 · Mantención general: tres tarjetas y las tres variantes de la Full.
   {
     id: "mantencion-basica",
     categoria: "general",
@@ -138,10 +98,11 @@ export const SERVICIOS: readonly Servicio[] = [
     incluye: [
       "Limpieza general.",
       "Calibración de transmisión.",
-      "Ajuste de frenos y revisión de pastillas o patines.",
+      "Ajuste de frenos y revisión del estado de pastillas o patines.",
       "Ajuste general.",
     ],
-    precio: MANTENCION_BASICA,
+    nota: "No incluye repuestos.",
+    precio: 32500,
     tarjeta: { nivel: "Nivel 1", titulo: "Básico" },
   },
   {
@@ -153,13 +114,15 @@ export const SERVICIOS: readonly Servicio[] = [
       "Limpieza general.",
       "Cambio de piolas de transmisión y frenos, si aplica.",
       "Cadena: revisión y lubricación.",
-      "Frenos: pastillas, disco y aire en el sistema.",
-      "Limpieza y engrase de rodamientos de dirección y de motor.",
-      "Revisión y rectificación de la pata de cambio.",
-      "Calibración completa y ajuste con torquímetro.",
+      "Frenos: revisión del estado de pastillas, disco y aire dentro del sistema.",
+      "Limpieza, engrase y lubricación de rodamientos de dirección.",
+      "Limpieza, engrase y lubricación de rodamientos de motor.",
+      "Revisión y rectificación de la pata de cambio (hanger) después de pista.",
+      "Calibración completa.",
+      "Ajuste con torquímetro.",
       "Revisión de aire en neumáticos.",
     ],
-    precio: null,
+    precio: 54900,
     tarjeta: { nivel: "Nivel 2", titulo: "Medio" },
   },
   {
@@ -167,25 +130,63 @@ export const SERVICIOS: readonly Servicio[] = [
     categoria: "general",
     nombre: "Mantención full",
     resumen: "Desarmamos la bicicleta completa y la volvemos a armar pieza por pieza.",
-    incluye: FULL_INCLUYE,
-    precio: MANTENCION_FULL,
-    tarjeta: { nivel: "Nivel 3 · La más completa", titulo: "Full", destacada: true },
+    incluye: [
+      "Desarmada completa y limpieza general.",
+      "Cambio de piolas y fundas.",
+      "Centrado de ruedas y ajuste de rayos.",
+      "Engrase de rodamientos de mazas, núcleo, motor y dirección.",
+      "Desarme, limpieza y engrase de la pata de cambio.",
+      "Calibración completa con torquímetro.",
+      "El precio y el detalle exacto dependen de tu bicicleta: míralos abajo.",
+    ],
+    precio: Math.min(FULL_RIGIDA, FULL_TRIATLON, FULL_DOBLE),
+    tarjeta: { nivel: "Nivel 3 · La más completa", titulo: "Full", destacada: true, desde: true },
   },
   {
     id: "full-rigida",
     categoria: "general",
     nombre: "Full · Rígida XC o ruta",
-    resumen: "La lista completa de arriba.",
-    nota: "No incluye sangrado de frenos ni repuestos.",
-    precio: MANTENCION_FULL,
+    resumen: "Para bicicletas rígidas de XC y de ruta.",
+    incluye: [
+      "Limpieza general.",
+      "Desarmada completa.",
+      "Cambio de piolas y fundas de transmisión y frenos, si aplica.",
+      "Cadena: revisión y lubricación.",
+      "Frenos: revisión del estado de pastillas, disco y aire dentro del sistema (no incluye sangrado).",
+      "Limpieza, engrase y lubricación de rodamientos de motor y dirección.",
+      "Centrado de ruedas y ajuste de rayos.",
+      "Engrase de rodamientos de maza delantera y trasera.",
+      "Desarme, limpieza y engrase de rodamientos de núcleo.",
+      "Calibración completa.",
+      "Ajuste con torquímetro.",
+      "Revisión de aire en neumáticos.",
+      "Desarme, limpieza y engrase de la pata de cambio.",
+    ],
+    nota: "No incluye repuestos.",
+    precio: FULL_RIGIDA,
   },
   {
     id: "full-triatlon",
     categoria: "general",
     nombre: "Full · Triatlón",
-    resumen: "La lista completa, con revisión general de torques.",
+    resumen: "Para bicicletas de triatlón.",
+    incluye: [
+      "Limpieza general.",
+      "Desarmada completa.",
+      "Cambio de piolas y fundas de transmisión y frenos, si aplica.",
+      "Cadena: revisión y lubricación.",
+      "Frenos: revisión del estado de pastillas, disco y aire dentro del sistema.",
+      "Limpieza, engrase y lubricación de rodamientos de motor y dirección.",
+      "Centrado de ruedas y ajuste de rayos.",
+      "Engrase de rodamientos de maza delantera y trasera.",
+      "Desarme, limpieza y engrase de rodamientos de núcleo.",
+      "Calibración completa.",
+      "Revisión general con torquímetro.",
+      "Revisión de aire en neumáticos.",
+      "Desarme, limpieza y engrase de la pata de cambio.",
+    ],
     nota: "El centrado de rueda que requiera desmontar el neumático se cobra por separado.",
-    precio: null,
+    precio: FULL_TRIATLON,
   },
   {
     id: "full-doble-suspension",
@@ -193,45 +194,65 @@ export const SERVICIOS: readonly Servicio[] = [
     nombre: "Full · Doble suspensión",
     resumen: "Suma el desarme del basculante y sus rodamientos.",
     incluye: [
+      "Limpieza general.",
+      "Desarmada completa.",
       "Desarme del basculante, limpieza y engrase de rodamientos (links).",
-      "Cambio de piola y funda del tubo de asiento retráctil, si aplica.",
+      "Cambio de piolas y fundas de transmisión y del tubo de asiento retráctil, si aplica.",
+      "Cadena: revisión y lubricación.",
+      "Frenos: revisión del estado de pastillas, disco y aire dentro del sistema (no incluye sangrado).",
+      "Limpieza, engrase y lubricación de rodamientos de motor y dirección.",
+      "Centrado de ruedas y ajuste de rayos.",
+      "Engrase de rodamientos de maza delantera y trasera.",
+      "Desarme, limpieza y engrase de rodamientos de núcleo.",
+      "Calibración completa.",
+      "Ajuste con torquímetro.",
+      "Revisión de aire en neumáticos.",
+      "Desarme, limpieza y engrase de la pata de cambio.",
     ],
-    nota: "No incluye sangrado de frenos ni carga de líquido tubeless.",
-    precio: null,
+    nota: "No incluye carga de líquido tubeless.",
+    precio: FULL_DOBLE,
   },
 
   // 02 · Suspensión
   {
     id: "horquilla-basico",
     categoria: "suspension",
-    nombre: "Horquilla · Servicio básico",
+    nombre: "Horquilla · Mantención básica",
     resumen: "Limpieza y aceite de lubricación.",
     incluye: [
       "Desarme y limpieza.",
       "Limpieza de guardapolvos y retenes.",
       "Cambio de aceite de lubricación exterior.",
     ],
-    precio: HORQUILLA_BASICO,
+    nota: "Aceite original recomendado por el fabricante. No incluye repuestos.",
+    precio: 35000,
   },
   {
     id: "horquilla-full",
     categoria: "suspension",
     nombre: "Horquilla · Mantención full",
-    resumen: "El básico, más cámara de aire y cartucho.",
+    resumen: "La básica, más cámara de aire y cartucho hidráulico.",
     incluye: [
-      "Todo lo del servicio básico.",
-      "Limpieza y engrase de cámara de aire.",
+      "Desarme y limpieza.",
+      "Limpieza de guardapolvos y retenes.",
+      "Cambio de aceite de lubricación exterior.",
+      "Limpieza y engrase de la cámara de aire.",
       "Cambio de aceite del cartucho hidráulico.",
     ],
-    precio: null,
+    nota: "Aceite original recomendado por el fabricante. No incluye repuestos.",
+    precio: 60000,
   },
   {
     id: "shock-basica",
     categoria: "suspension",
     nombre: "Shock · Mantención básica",
     resumen: "Cámara de aire y guardapolvo.",
-    incluye: ["Desarme, limpieza y lubricación de cámara de aire.", "Limpieza de guardapolvo."],
-    precio: null,
+    incluye: [
+      "Desarme, limpieza y lubricación de la cámara de aire.",
+      "Limpieza de guardapolvo.",
+    ],
+    nota: "Grasa y lubricante según especificaciones del fabricante. No incluye repuestos.",
+    precio: 45000,
   },
   {
     id: "shock-full",
@@ -239,12 +260,14 @@ export const SERVICIOS: readonly Servicio[] = [
     nombre: "Shock · Mantención full",
     resumen: "La básica, más sistema hidráulico y nitrógeno.",
     incluye: [
-      "Todo lo de la mantención básica.",
+      "Desarme, limpieza y lubricación de la cámara de aire.",
+      "Limpieza de guardapolvo.",
       "Cambio de aceite del sistema hidráulico.",
       "Limpieza, engrase y ajuste del control de rebote, bloqueo e IFP.",
       "Carga con nitrógeno.",
     ],
-    precio: null,
+    nota: "Aceites y grasas según especificaciones del fabricante. No incluye repuestos.",
+    precio: 60000,
   },
 
   // 03 · Tubo retráctil
@@ -259,7 +282,8 @@ export const SERVICIOS: readonly Servicio[] = [
       "Sangrado de todo el sistema.",
       "Cambio de piola y funda, si aplica.",
     ],
-    precio: null,
+    nota: "Aceites y grasas según especificaciones del fabricante. No incluye repuestos.",
+    precio: 60000,
   },
   {
     id: "retractil-mecanico",
@@ -269,67 +293,79 @@ export const SERVICIOS: readonly Servicio[] = [
     incluye: [
       "Desarme completo, limpieza y engrase.",
       "Limpieza y engrase de guardapolvo.",
-      "Cambio de cable y funda del activador.",
+      "Cambio de cable y funda del activador mecánico.",
     ],
-    precio: null,
+    nota: "Aceites y grasas según especificaciones del fabricante. No incluye repuestos.",
+    precio: 25000,
   },
 
   // 04 · Ruedas y tubeless
   {
     id: "relleno-tubeless",
     categoria: "ruedas",
-    nombre: "Relleno de líquido tubeless",
-    resumen: "Por rueda.",
-    nota: "Carga de líquido sellante en una rueda tubeless.",
-    precio: RELLENO_TUBELESS,
+    nombre: "Carga de líquido tubeless",
+    resumen: "Valor por rueda.",
+    incluye: ["Carga de líquido sellante en una rueda tubeless."],
+    precio: 10000,
   },
   {
     id: "armado-tubeless",
     categoria: "ruedas",
-    nombre: "Armado tubeless",
-    resumen: "Por rueda. Cinta, válvula y líquido.",
-    nota: "Armado de la rueda tubeless; incluye cinta, válvula y carga de líquido.",
-    precio: null,
+    nombre: "Servicio tubeless",
+    resumen: "Valor por rueda. Cinta, válvula y líquido.",
+    incluye: [
+      "Armado de la rueda tubeless.",
+      "Incluye cinta, válvula y carga de líquido sellante.",
+    ],
+    precio: 35000,
   },
   {
     id: "centrado-ruedas",
     categoria: "ruedas",
     nombre: "Centrado de ruedas",
     resumen: "Alineación dentro de rango.",
-    nota: "Desmontaje de ruedas y verificación de alineación dentro de los rangos específicos.",
-    precio: null,
+    incluye: [
+      "Desmontaje de ruedas.",
+      "Verificación y ajuste de la alineación dentro de los rangos específicos.",
+    ],
+    precio: 20000,
   },
   {
     id: "armado-ruedas",
     categoria: "ruedas",
     nombre: "Armado de ruedas",
     resumen: "Aplican condiciones.",
-    nota: "Cuéntanos qué aro, maza y rayos tienes y te confirmamos el valor.",
-    precio: null,
+    incluye: ["Armado de rueda completa."],
+    nota: "Aplican condiciones: cuéntanos qué aro, maza y rayos tienes y te confirmamos.",
+    precio: 35000,
   },
   {
     id: "reemplazo-rayo",
     categoria: "ruedas",
     nombre: "Reemplazo de rayo",
     resumen: "Valor variable.",
-    nota: "El valor cambia si la rueda es tubeless.",
+    incluye: ["Reemplazo del rayo dañado."],
+    nota: "El valor cambia según la rueda (tubular o tubeless). Te lo confirmamos antes de empezar.",
     precio: null,
+    precioEtiqueta: "Variable",
   },
   {
     id: "cambio-neumatico",
     categoria: "ruedas",
     nombre: "Cambio de neumático",
     resumen: "Solo mano de obra.",
+    incluye: ["Reemplazo de neumático."],
     nota: "No incluye el neumático ni la carga de líquido tubeless.",
-    precio: null,
+    precio: 6000,
   },
   {
     id: "rodamientos-mazas",
     categoria: "ruedas",
     nombre: "Cambio de rodamientos de mazas",
     resumen: "Maza y núcleo.",
+    incluye: ["Cambio de rodamientos de maza y de núcleo."],
     nota: "No incluye repuestos.",
-    precio: null,
+    precio: 15000,
   },
 
   // 05 · Otros servicios
@@ -338,31 +374,41 @@ export const SERVICIOS: readonly Servicio[] = [
     categoria: "otros",
     nombre: "Armado de bicicleta",
     resumen: "De la caja a rodar.",
-    nota: "Armado, engrase de piezas, ajuste con torquímetro y calibración de transmisión y frenos. Incluye cortar la espiga de la horquilla y el poste de asiento.",
-    precio: null,
+    incluye: [
+      "Armado de la bicicleta y engrase de piezas.",
+      "Ajuste con torquímetro.",
+      "Calibración de transmisión y frenos.",
+      "Corte de la espiga de la horquilla y del poste de asiento.",
+    ],
+    precio: 30000,
   },
   {
     id: "sangrado-frenos",
     categoria: "otros",
     nombre: "Sangrado de frenos",
     resumen: "Delantero y trasero.",
-    nota: "Cambio de todo el líquido y eliminación del aire del sistema hidráulico.",
-    precio: null,
+    incluye: [
+      "Cambio de todo el líquido del sistema de freno.",
+      "Eliminación del aire del sistema hidráulico.",
+    ],
+    precio: 20000,
   },
   {
     id: "rodamientos-cuadro",
     categoria: "otros",
     nombre: "Cambio de rodamientos de cuadro",
     resumen: "Cuadro y basculante.",
+    incluye: ["Cambio de los rodamientos del cuadro y del basculante."],
     nota: "No incluye repuestos.",
-    precio: null,
+    precio: 35000,
   },
   {
     id: "empacado",
     categoria: "otros",
     nombre: "Empacado de bicicleta",
     resumen: "Lista para viajar.",
-    nota: "Desarmada y empacada, con caja de cartón incluida. El arriendo de maleta rígida se cobra por separado.",
-    precio: null,
+    incluye: ["Desarmada y empacada para viaje.", "Incluye caja de cartón."],
+    nota: "El arriendo de maleta rígida se cobra por separado.",
+    precio: 30000,
   },
 ];

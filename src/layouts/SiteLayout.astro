@@ -17,8 +17,7 @@ import {
   GA4_MEASUREMENT_ID,
   VECTOR_BIKES_SITE,
 } from "../content/site.ts";
-import { SERVICIOS } from "../content/servicios.ts";
-import { netosPorTipo, priceAppliesTo, rangoBruto, type PreguntaFrecuente } from "../lib/catalog.ts";
+import { precioBruto, serviciosConOferta, type PreguntaFrecuente } from "../lib/catalog.ts";
 import "../styles/site.css";
 
 interface Props {
@@ -67,21 +66,13 @@ const ga4Snippet = ga4Id
 
 /**
  * Catálogo derivado de `SERVICIOS` (src/content/servicios.ts), no escrito a mano, para que
- * no se desincronice cuando cambie un precio. Solo entran los servicios con precio: un
+ * no se desincronice cuando cambie un precio. Solo entran los servicios con monto fijo: un
  * `Offer` sin `price` es peor que no declararlo. Los precios van en bruto, que es lo que
  * paga el cliente.
  */
-const pricedServices = SERVICIOS.flatMap((service) => {
-  const range = rangoBruto(service);
-  if (!range) return [];
-  return [
-    {
-      name: service.nombre,
-      min: range.min,
-      max: range.max,
-      appliesTo: priceAppliesTo(netosPorTipo(service)),
-    },
-  ];
+const pricedServices = serviciosConOferta().flatMap((service) => {
+  const price = precioBruto(service);
+  return price === null ? [] : [{ name: service.nombre, price }];
 });
 
 const hasCatalog = path === "/servicios" && pricedServices.length > 0;
@@ -159,14 +150,11 @@ const offerCatalogNodes = hasCatalog
         itemListElement: pricedServices.map((service) => ({
           "@type": "Offer",
           itemOffered: { "@type": "Service", name: service.name },
-          ...(service.appliesTo ? { description: service.appliesTo } : {}),
           priceCurrency: "CLP",
           // Siempre `priceSpecification`, para declarar el IVA incluido en todas las ofertas.
           priceSpecification: {
             "@type": "PriceSpecification",
-            ...(service.min === service.max
-              ? { price: String(service.min) }
-              : { minPrice: String(service.min), maxPrice: String(service.max) }),
+            price: String(service.price),
             priceCurrency: "CLP",
             valueAddedTaxIncluded: true,
           },

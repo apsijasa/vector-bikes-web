@@ -48,16 +48,6 @@ const islandShop: BookingShop = {
   email: identity.email,
 };
 
-export type BikeTypeKey = "mtb" | "ruta" | "gravel" | "urbana" | "ebike";
-
-export const BIKE_TYPES: readonly { key: BikeTypeKey; label: string }[] = [
-  { key: "mtb", label: "MTB" },
-  { key: "ruta", label: "Ruta" },
-  { key: "gravel", label: "Gravel" },
-  { key: "urbana", label: "Urbana" },
-  { key: "ebike", label: "E-bike" },
-];
-
 export type ShopBranch = {
   name: string;
   streetAddress: string;

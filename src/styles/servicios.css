@@ -45,64 +45,10 @@
   color: var(--ink);
 }
 
-/* selector "Tu bicicleta" */
+/* resumen de precios */
 .svc-pick {
   padding-bottom: 48px;
 }
-.bike-pick {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px;
-  background: var(--surface);
-  border: 1px solid var(--ink);
-  border-radius: 2px;
-}
-.bike-pick-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 6px 18px;
-}
-.bike-pick-title {
-  font-weight: 600;
-}
-.bike-pick-help {
-  font-size: 0.84rem;
-  color: var(--steel);
-}
-.bike-pick-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.mode {
-  flex: 1 1 96px;
-  min-height: 46px;
-  padding: 0 14px;
-  border: 1px solid var(--steel);
-  border-radius: 2px;
-  background: var(--ground);
-  color: var(--ink);
-  font-weight: 600;
-  font-size: 0.92rem;
-  cursor: pointer;
-  transition:
-    background-color var(--dur) var(--ease),
-    color var(--dur) var(--ease);
-}
-.mode:hover {
-  border-color: var(--ink);
-}
-/* El estado elegido cambia el fondo, no solo el borde. */
-.mode[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--on-ink);
-}
-
-/* tabla de todos los tipos */
 .all-prices {
   margin-top: 12px;
 }
@@ -135,7 +81,7 @@
 }
 .all-prices table {
   width: 100%;
-  min-width: 560px;
+  max-width: 720px;
   border-collapse: collapse;
   border-top: 1px solid var(--ink);
   font-size: 0.92rem;
@@ -162,6 +108,22 @@
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  text-align: right;
+  padding-right: 0;
+}
+.all-prices thead th:last-child {
+  text-align: right;
+  padding-right: 0;
+}
+/* encabezado de categoría dentro de la tabla */
+.all-prices tr.group th {
+  padding-top: 22px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--steel);
 }
 .all-prices-box p {
   margin-top: 10px;
