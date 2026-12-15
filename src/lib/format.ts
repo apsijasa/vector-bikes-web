@@ -10,3 +10,8 @@ export const VAT_RATE_PERCENT = 19;
 export function grossOfNet(net: number): number {
   return net + Math.round((net * VAT_RATE_PERCENT) / 100);
 }
+
+/** Lista en español con coma y "y" final: ["A", "B", "C"] → "A, B y C". */
+export function joinEs(items: string[]): string {
+  return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} y ${items[items.length - 1]}`;
+}

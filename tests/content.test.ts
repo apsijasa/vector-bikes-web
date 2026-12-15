@@ -72,9 +72,9 @@ describe("portada de Vector Bikes", () => {
     const home = read("src/components/Home.astro");
     // Retiro: las comunas salen de `pickupComunas`, no se escriben a mano.
     expect(home).toContain(
-      '<h2 class="label">Retiro a domicilio en {shop.pickupComunas.join(" y ")}</h2>',
+      '<h2 class="label">Retiro a domicilio en {joinEs(shop.pickupComunas)}</h2>',
     );
-    expect(VECTOR_BIKES_SITE.pickupComunas).toEqual(["Vitacura", "Las Condes"]);
+    expect(VECTOR_BIKES_SITE.pickupComunas).toEqual(["Las Condes", "Vitacura", "Lo Barnechea"]);
     expect(home).toContain('<h2 class="label">Preguntas frecuentes</h2>');
     // Las frases de marca siguen visibles, pero ya no son headings.
     expect(home).not.toMatch(/<h2[^>]*>\s*Vamos a buscarla/);
