@@ -1,6 +1,6 @@
 ---
 import { BOOKING_URL, BRANCHES, VECTOR_BIKES_SITE } from "../content/site.ts";
-import { formatClp } from "../lib/format.ts";
+import { formatClp, joinEs } from "../lib/format.ts";
 
 /** Portada de Vector Bikes (BG-37): la de `Landing.astro` sin la isla; reservar lleva a Llave 15. */
 const shop = VECTOR_BIKES_SITE.islandShop;
@@ -38,7 +38,7 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
   <div class="wrap">
     <div>
       <span class="label">{VECTOR_BIKES_SITE.heroLabel}</span>
-      <h1>Mecánica de precisión para bicicletas en Vitacura.</h1>
+      <h1>Mecánica de precisión para bicicletas.</h1>
       <p class="lede">Mantención y reparación de bicicletas. Reserva tu hora: la dejas en el taller o te la vamos a buscar.</p>
       <div class="actions">
         <a href="#reservar" class="btn">Reservar hora</a>
@@ -140,7 +140,7 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
   <div class="wrap split">
     <div>
       {/* La keyword (servicio + comunas) es el heading; la frase de marca va como párrafo con el mismo estilo. */}
-      <h2 class="label">Retiro a domicilio en {shop.pickupComunas.join(" y ")}</h2>
+      <h2 class="label">Retiro a domicilio en {joinEs(shop.pickupComunas)}</h2>
       <p class="big-price mono">{formatClp(shop.pickupFeeClp)}</p>
       <p
         class="sec-title"
@@ -154,7 +154,7 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
       </p>
     </div>
     <dl class="spec">
-      <div class="row"><dt>Cobertura</dt><dd>{shop.pickupComunas.join(" y ")}</dd></div>
+      <div class="row"><dt>Cobertura</dt><dd>{joinEs(shop.pickupComunas)}</dd></div>
       <div class="row"><dt>Incluye</dt><dd>Retiro y devolución</dd></div>
       <div class="row"><dt>Duración</dt><dd>{VECTOR_BIKES_SITE.pickupDuration}</dd></div>
       <div class="row"><dt>Pago</dt><dd>Al devolverla. Llevamos POS para tarjeta</dd></div>
