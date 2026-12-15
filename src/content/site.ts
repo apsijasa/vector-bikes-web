@@ -39,7 +39,7 @@ const islandShop: BookingShop = {
   name: identity.name,
   addressShort: identity.addressShort,
   pickupEnabled: true,
-  pickupComunas: ["Vitacura", "Las Condes"],
+  pickupComunas: ["Las Condes", "Vitacura", "Lo Barnechea"],
   pickupFeeClp: 15000,
   horizonDays: 14,
   blockMinutes: 30,
@@ -142,7 +142,7 @@ export const VECTOR_BIKES_SITE = {
     },
     {
       q: "¿Hasta dónde llega el retiro a domicilio?",
-      a: "Vitacura y Las Condes. Los $15.000 incluyen ir a buscar y devolver tu bicicleta.",
+      a: "Las Condes, Vitacura y Lo Barnechea. Los $15.000 incluyen ir a buscar y devolver tu bicicleta.",
     },
     {
       q: "¿Atienden domingos y feriados?",
