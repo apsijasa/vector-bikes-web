@@ -15,20 +15,18 @@ Llave 15 (`https://llave15.cl/vector-bikes/reservar`). Nació dentro del reposit
 | Chequeo | `pnpm check` |
 | Build | `pnpm build` |
 | Pruebas | `pnpm test` |
-| Compuerta (chequeo, build, pruebas y redirecciones sobre el build) | `pnpm gate` |
+| Compuerta (chequeo, build y pruebas) | `pnpm gate` |
 | Redirecciones contra un dominio | `node scripts/check-redirects.ts https://vectorbikes.cl` (sale 0/1/2) |
 
-Node 24 (`.nvmrc`), pnpm 12.4.2 (`corepack pnpm@12.4.2 …` en `.replit`). Sin base de datos ni
+Node 24 (`.nvmrc`), pnpm 12.4.2 (`packageManager` en `package.json`). Sin base de datos ni
 secretos: la única variable es `PUBLIC_WHATSAPP_NUMBER` (opcional, `.env.example`).
 
 ## Publicación
 
-Replit Autoscale `vector-bikes-web`, conectado a este repositorio. Build y arranque en `.replit`:
-`corepack pnpm@12.4.2 install --frozen-lockfile && corepack pnpm@12.4.2 build` y
-`HOST=0.0.0.0 PORT=4321 node dist/server/entry.mjs`.
+Netlify, como sitio estático. Build y carpeta publicada en `netlify.toml` (`pnpm build` → `dist/`).
 
 ## Dónde vive cada cosa
 
 - Contenido (servicios, precios, sucursales, horarios): `src/content/site.ts`.
-- Redirecciones: `src/lib/redirects.ts` y `src/pages/[...path].ts`.
+- Redirecciones: `public/_redirects` (las aplica Netlify).
 - Diseño: `src/styles/` (monocromo aprobado de Vector Bikes; los tokens en `site.css`).

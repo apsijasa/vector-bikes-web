@@ -1,38 +1,43 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { checkRedirects } from "../scripts/check-redirects.ts";
-import { ALL } from "../src/pages/[...path].ts";
-import { legacyRedirect, redirectStatus } from "../src/lib/redirects.ts";
 
 const SITE = "https://vectorbikes.cl";
-const at = (path: string) => new URL(path, SITE);
+const rules = readFileSync(new URL("../public/_redirects", import.meta.url), "utf8")
+  .split("\n")
+  .filter((line) => line.trim() !== "" && !line.startsWith("#"))
+  .map((line) => line.trim().split(/\s+/) as [string, string, string]);
 
-function call(method: string, path: string): Promise<Response> {
-  const request = new Request(at(path), { method });
-  // El endpoint solo lee `request`; el resto del contexto de Astro no se usa.
-  return Promise.resolve(ALL({ request } as Parameters<typeof ALL>[0]) as Response);
+/** Imita a Netlify: primera regla que calza, `:splat` y la consulta original. */
+function redirect(path: string): { status: number; location: string } | null {
+  const url = new URL(path, SITE);
+  for (const [from, to, status] of rules) {
+    const base = from.replace(/\/\*$/, "");
+    const splat = from.endsWith("/*") && url.pathname.startsWith(`${base}/`);
+    if (url.pathname !== from && !splat) continue;
+    const target = to.replace(":splat", url.pathname.slice(base.length + 1));
+    return { status: Number.parseInt(status, 10), location: `${target}${url.search}` };
+  }
+  return null;
 }
 
-describe("legacyRedirect", () => {
+describe("_redirects", () => {
   it("lleva las rutas del sistema a Llave 15 conservando ruta y consulta", () => {
-    expect(legacyRedirect(at("/seguimiento/abc?utm=x"))).toBe(
-      "https://llave15.cl/seguimiento/abc?utm=x",
-    );
     for (const path of [
       "/taller",
-      "/taller/ordenes/1",
+      "/taller/ordenes/1?a=b",
       "/admin",
       "/admin/login?next=%2Ftaller",
+      "/seguimiento/abc?utm=x",
       "/informe/t",
       "/aprobacion/t",
+      "/reservas/cancelar?token=t",
     ]) {
-      expect(legacyRedirect(at(path))).toBe(`https://llave15.cl${path}`);
+      expect(redirect(path), path).toEqual({ status: 301, location: `https://llave15.cl${path}` });
     }
-    expect(legacyRedirect(at("/reservas/cancelar?token=t"))).toBe(
-      "https://llave15.cl/reservas/cancelar?token=t",
-    );
   });
 
-  it("deja en el sitio la portada, privacidad y rutas que solo se parecen", () => {
+  it("deja en el sitio sus páginas y las rutas que solo se parecen", () => {
     for (const path of [
       "/",
       "/privacidad",
@@ -43,32 +48,8 @@ describe("legacyRedirect", () => {
       "/administracion",
       "/informes",
     ]) {
-      expect(legacyRedirect(at(path)), path).toBeNull();
+      expect(redirect(path), path).toBeNull();
     }
-  });
-
-  it("usa 301 para GET y HEAD, 308 para el resto", () => {
-    expect(redirectStatus("GET")).toBe(301);
-    expect(redirectStatus("HEAD")).toBe(301);
-    expect(redirectStatus("POST")).toBe(308);
-  });
-});
-
-describe("endpoint comodín", () => {
-  it("responde 301 a un GET de una orden con la misma consulta", async () => {
-    const response = await call("GET", "/taller/ordenes/1?a=b");
-    expect(response.status).toBe(301);
-    expect(response.headers.get("location")).toBe("https://llave15.cl/taller/ordenes/1?a=b");
-  });
-
-  it("responde 308 a un POST de cancelación", async () => {
-    const response = await call("POST", "/reservas/cancelar?token=t");
-    expect(response.status).toBe(308);
-    expect(response.headers.get("location")).toBe("https://llave15.cl/reservas/cancelar?token=t");
-  });
-
-  it("responde 404 a cualquier otra ruta", async () => {
-    expect((await call("GET", "/no-existe")).status).toBe(404);
   });
 });
 
@@ -78,7 +59,9 @@ describe("check-redirects", () => {
       const url = new URL(String(input));
       if (["/", "/privacidad", "/servicios", "/sucursales"].includes(url.pathname))
         return new Response("", { status: 200 });
-      return call("GET", `${url.pathname}${url.search}`);
+      const hit = redirect(`${url.pathname}${url.search}`);
+      if (hit === null) return new Response("", { status: 404 });
+      return new Response(null, { status: hit.status, headers: { location: hit.location } });
     };
     const checks = await checkRedirects(SITE, good);
     expect(checks.every((check) => check.ok)).toBe(true);

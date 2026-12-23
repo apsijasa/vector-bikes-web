@@ -1,4 +1,3 @@
-import node from "@astrojs/node";
 import sitemap from "@astrojs/sitemap";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
@@ -9,8 +8,10 @@ const SITEMAP_EXCLUDE = ["/admin", "/taller", "/reservas/cancelar"];
 // Sitio informativo de Vector Bikes (decisión 15 de Llave 15; propio desde BG-DC4).
 export default defineConfig({
   site: "https://vectorbikes.cl",
-  output: "server",
-  adapter: node({ mode: "standalone" }),
+  output: "static",
+  // `/servicios.html` en vez de `/servicios/index.html`: Netlify sirve `/servicios` sin redirigir a
+  // `/servicios/`, que es la URL canónica.
+  build: { format: "file" },
   integrations: [
     sitemap({
       /**
@@ -22,21 +23,13 @@ export default defineConfig({
         const path = new URL(page).pathname.replace(/\/$/, "") || "/";
         return !SITEMAP_EXCLUDE.some((base) => path === base || path.startsWith(`${base}/`));
       },
-      /**
-       * El sitemap debe declarar exactamente la URL canónica. Astro prerenderiza a
-       * `/servicios/index.html` y por eso emitiría `/servicios/`, mientras el canonical
-       * del layout es `/servicios`. Sin esto, Google marca cada página como
-       * "Alternate page with proper canonical tag". No cambia el routing: solo el sitemap.
-       */
+      /** El sitemap debe declarar exactamente la URL canónica: `/servicios`, sin barra ni `.html`. */
       serialize: (item) => ({
         ...item,
-        url: item.url.replace(/(?<!\/)\/$/, ""),
+        url: item.url.replace(/\.html$/, "").replace(/(?<!\/)\/$/, ""),
       }),
     }),
   ],
-  security: {
-    checkOrigin: false,
-  },
   vite: {
     plugins: [tailwindcss()],
   },

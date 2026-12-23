@@ -1,0 +1,13 @@
+# Rutas antiguas del sistema → Llave 15 (BG-38). Netlify conserva la consulta (?token=…).
+# La regla exacta va antes del comodín para no agregar una barra final.
+/taller             https://llave15.cl/taller              301!
+/taller/*           https://llave15.cl/taller/:splat       301!
+/admin              https://llave15.cl/admin               301!
+/admin/*            https://llave15.cl/admin/:splat        301!
+/seguimiento        https://llave15.cl/seguimiento         301!
+/seguimiento/*      https://llave15.cl/seguimiento/:splat  301!
+/informe            https://llave15.cl/informe             301!
+/informe/*          https://llave15.cl/informe/:splat      301!
+/aprobacion         https://llave15.cl/aprobacion          301!
+/aprobacion/*       https://llave15.cl/aprobacion/:splat   301!
+/reservas/cancelar  https://llave15.cl/reservas/cancelar   301!

@@ -1,6 +1,7 @@
 # Dependencias y salidas de build
 node_modules/
 dist/
+.netlify/
 .astro/
 
 # Entorno: nunca se commitean valores reales
