@@ -100,7 +100,9 @@ export const BRANCHES: readonly ShopBranch[] = [
 
 export const VECTOR_BIKES_SITE = {
   ...identity,
-  heroLabel: "Taller de bicicletas · Vitacura",
+  heroLabel: `Dos sucursales · ${BRANCHES.map((branch) =>
+    branch.opensIn ? `${branch.name} (desde ${branch.opensIn})` : branch.name,
+  ).join(" y ")}`,
   addressCity: "Vitacura, Santiago",
   pickupComunas: islandShop.pickupComunas,
   islandShop,

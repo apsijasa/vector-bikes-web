@@ -4,10 +4,6 @@ import { formatClp, joinEs } from "../lib/format.ts";
 
 /** Portada de Vector Bikes (BG-37): la de `Landing.astro` sin la isla; reservar lleva a Llave 15. */
 const shop = VECTOR_BIKES_SITE.islandShop;
-const santiago = BRANCHES.find((branch) => branch.name === "Santiago");
-const santiagoTeaser = santiago?.opensIn
-  ? `Desde ${santiago.opensIn} también estamos en Santiago`
-  : "También estamos en Santiago";
 const { weekdays, saturday: saturdayHours } = VECTOR_BIKES_SITE.receptionHours;
 
 /** Misma geometría que `drawScale` del prototipo: eje 10:00–20:00, tick cada 30 min. */
@@ -165,17 +161,16 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
 <section class="section" id="taller">
   <div class="wrap split">
     <div>
-      <h2 class="label">Taller en Vitacura</h2>
-      <p class="addr" style="margin-top:14px">{VECTOR_BIKES_SITE.streetAddress}<br />{VECTOR_BIKES_SITE.addressCity}</p>
-      <p style="margin-top:12px">
-        <a href={VECTOR_BIKES_SITE.mapsUrl} rel="noopener" target="_blank">Abrir en Google Maps ↗</a>
-      </p>
-      <p style="margin-top:12px">
-        <a href={`tel:${VECTOR_BIKES_SITE.phone}`}>{VECTOR_BIKES_SITE.phoneDisplay}</a>
-      </p>
-      <p style="margin-top:12px">
-        <a href="/sucursales">{santiagoTeaser}: ver sucursales →</a>
-      </p>
+      <h2 class="label">Nuestras dos sucursales</h2>
+      {BRANCHES.map((branch) => (
+        <div style="margin-top:20px">
+          <h3 class="addr">{branch.name}</h3>
+          {branch.opensIn && <p>Abre en {branch.opensIn}</p>}
+          <p><a href={branch.mapsUrl} rel="noopener" target="_blank">{branch.streetAddress}, {branch.comuna} ↗</a></p>
+          <p><a href={`tel:${branch.phone}`}>{branch.phoneDisplay}</a></p>
+        </div>
+      ))}
+      <p style="margin-top:20px"><a href="/sucursales">Ver detalles de cada sucursal →</a></p>
       {VECTOR_BIKES_SITE.certifications.length > 0 && <p style="margin-top:12px">Certificaciones: {VECTOR_BIKES_SITE.certifications.join(" · ")}</p>}
     </div>
     <div>

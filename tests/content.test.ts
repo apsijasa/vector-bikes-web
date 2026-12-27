@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,7 +19,7 @@ import {
 } from "../src/lib/catalog.ts";
 import { formatClp, grossOfNet } from "../src/lib/format.ts";
 
-const root = new URL("..", import.meta.url).pathname;
+const root = fileURLToPath(new URL("..", import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 function sourceFiles(directory: string): string[] {
@@ -316,7 +317,15 @@ describe("sucursales", () => {
     expect(BRANCHES[1]!.opensIn).toBe("enero de 2027");
     const page = read("src/pages/sucursales.astro");
     expect(page).toContain("Abre en {branch.opensIn}");
-    expect(read("src/components/Home.astro")).toContain("`Desde ${santiago.opensIn} también estamos en Santiago`");
+    expect(VECTOR_BIKES_SITE.heroLabel).toContain("Dos sucursales · Vitacura y Santiago (desde enero de 2027)");
+    const footer = read("src/layouts/SiteLayout.astro").split("<footer")[1]!.split("</footer>")[0]!;
+    for (const section of [read("src/components/Home.astro"), footer]) {
+      expect(section).toContain("BRANCHES.map");
+      expect(section).toContain("{branch.streetAddress}, {branch.comuna}");
+      expect(section).toContain("href={branch.mapsUrl}");
+      expect(section).toContain("branch.opensIn");
+    }
+
     expect(VECTOR_BIKES_SITE.branches.description).toContain("desde enero de 2027");
     // Un local sin abrir no se publica como `BicycleStore` con horario: Google lo daría por abierto.
     expect(read("src/layouts/SiteLayout.astro")).toContain("BRANCHES.filter((branch) => !branch.opensIn)");
