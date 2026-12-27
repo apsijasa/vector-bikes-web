@@ -324,13 +324,15 @@ const jsonLd = JSON.stringify({
             </svg>
             {VECTOR_BIKES_SITE.email}
           </a>
-          <a href={VECTOR_BIKES_SITE.mapsUrl} rel="noopener" target="_blank">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path>
-              <circle cx="12" cy="10" r="2.5"></circle>
-            </svg>
-            {VECTOR_BIKES_SITE.addressShort}
-          </a>
+          {BRANCHES.map((branch) => (
+            <a href={branch.mapsUrl} rel="noopener" target="_blank">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"></path>
+                <circle cx="12" cy="10" r="2.5"></circle>
+              </svg>
+              <span>{branch.streetAddress}, {branch.comuna}{branch.opensIn && ` (desde ${branch.opensIn})`}</span>
+            </a>
+          ))}
         </div>
       </div>
     </footer>
