@@ -77,6 +77,29 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
   </div>
 </section>
 
+{/* La animación pesa ~330 kB comprimida: se carga al acercarse a ella en computador y solo a pedido en
+    celular, con ahorro de datos o con "reducir movimiento". Sin JavaScript queda la imagen. */}
+<section class="section" id="transmision">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="label">Transmisión</span>
+      <div>
+        <h2>Así trabaja por dentro.</h2>
+        <p>Pasa los cambios, gira la vista y mira cómo se nota una cadena gastada.</p>
+      </div>
+    </div>
+    <div class="anim" data-animacion="/animacion/transmision">
+      <picture>
+        <source media="(max-width: 760px)" srcset="/animacion/portada-movil.webp" width="780" height="1240" />
+        <img src="/animacion/portada.webp" width="1800" height="1080" loading="lazy" decoding="async"
+          alt="Animación de la transmisión de una bicicleta: plato, cadena, piñones y cambio trasero" />
+      </picture>
+      <button type="button" class="btn" hidden>Ver animación</button>
+    </div>
+    <p style="margin-top:16px"><a id="animacion-reservar" href={BOOKING_URL}>Reservar hora →</a></p>
+  </div>
+</section>
+
 <section class="section" id="como-funciona">
   <div class="wrap">
     <div class="sec-head">
@@ -202,3 +225,33 @@ const numbers = [10, 12, 14, 16, 18, 20].map((hour) => ({
     </div>
   </div>
 </section>
+
+<script>
+  const box = document.querySelector<HTMLElement>("[data-animacion]");
+  const button = box?.querySelector<HTMLButtonElement>("button");
+  if (box && button) {
+    const load = () => {
+      const frame = document.createElement("iframe");
+      frame.src = box.dataset.animacion ?? "";
+      frame.title = "Animación interactiva de la transmisión";
+      button.hidden = true;
+      // La imagen se queda debajo hasta que la animación termina de cargar.
+      frame.addEventListener("load", () => box.querySelector("picture")?.remove(), { once: true });
+      box.append(frame);
+    };
+    const onRequest =
+      matchMedia("(max-width: 760px), (prefers-reduced-motion: reduce)").matches ||
+      (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
+    if (onRequest) {
+      button.hidden = false;
+      button.addEventListener("click", load, { once: true });
+    } else {
+      const observer = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        load();
+      });
+      observer.observe(box);
+    }
+  }
+</script>
