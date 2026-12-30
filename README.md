@@ -25,7 +25,7 @@ secretos: la única variable es `PUBLIC_WHATSAPP_NUMBER` (opcional, `.env.exampl
 
 Cloudflare Workers, como sitio estático (`wrangler.jsonc`). Workers Builds compila con `pnpm build` y
 publica con `npx wrangler deploy` cada cambio en `main`; las demás ramas generan una vista previa.
-`netlify.toml` se conserva como respaldo hasta cerrar el traspaso del dominio.
+El dominio y sus DNS están en Cloudflare; `netlify.toml` se conserva solo como respaldo.
 
 ## Dónde vive cada cosa
 
