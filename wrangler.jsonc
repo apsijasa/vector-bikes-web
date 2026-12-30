@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // Sitio estático en Cloudflare Workers (solo archivos, sin código de servidor).
+  "name": "vector-bikes-web",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    // Sirve `/servicios` desde `servicios.html`, sin barra final (la URL canónica).
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}

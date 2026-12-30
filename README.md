@@ -23,10 +23,12 @@ secretos: la única variable es `PUBLIC_WHATSAPP_NUMBER` (opcional, `.env.exampl
 
 ## Publicación
 
-Netlify, como sitio estático. Build y carpeta publicada en `netlify.toml` (`pnpm build` → `dist/`).
+Cloudflare Workers, como sitio estático (`wrangler.jsonc`). Workers Builds compila con `pnpm build` y
+publica con `npx wrangler deploy` cada cambio en `main`; las demás ramas generan una vista previa.
+`netlify.toml` se conserva como respaldo hasta cerrar el traspaso del dominio.
 
 ## Dónde vive cada cosa
 
 - Contenido (servicios, precios, sucursales, horarios): `src/content/site.ts`.
-- Redirecciones: `public/_redirects` (las aplica Netlify).
+- Redirecciones: `public/_redirects` (las aplica Cloudflare; cabeceras en `public/_headers`).
 - Diseño: `src/styles/` (monocromo aprobado de Vector Bikes; los tokens en `site.css`).

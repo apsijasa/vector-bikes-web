@@ -1,3 +1,7 @@
 # Los archivos de /_astro llevan un hash en el nombre: si cambian, cambia la URL.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Solo HTTPS.
+/*
+  Strict-Transport-Security: max-age=31536000
