@@ -8,7 +8,7 @@ const rules = readFileSync(new URL("../public/_redirects", import.meta.url), "ut
   .filter((line) => line.trim() !== "" && !line.startsWith("#"))
   .map((line) => line.trim().split(/\s+/) as [string, string, string]);
 
-/** Imita a Netlify: primera regla que calza, `:splat` y la consulta original. */
+/** Imita al hosting: primera regla que calza, `:splat` y la consulta original. */
 function redirect(path: string): { status: number; location: string } | null {
   const url = new URL(path, SITE);
   for (const [from, to, status] of rules) {

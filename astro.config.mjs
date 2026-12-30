@@ -9,7 +9,7 @@ const SITEMAP_EXCLUDE = ["/admin", "/taller", "/reservas/cancelar"];
 export default defineConfig({
   site: "https://vectorbikes.cl",
   output: "static",
-  // `/servicios.html` en vez de `/servicios/index.html`: Netlify sirve `/servicios` sin redirigir a
+  // `/servicios.html` en vez de `/servicios/index.html`: el hosting sirve `/servicios` sin redirigir a
   // `/servicios/`, que es la URL canónica.
   build: { format: "file" },
   integrations: [
