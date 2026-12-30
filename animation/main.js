@@ -336,7 +336,7 @@ const TOUR = [
   {d: 6, at: 'f-chain', title: 'La cadena se alarga', text: 'Con el uso se desgasta. Entre 0,5% y 0,75% se cambia, según el tipo de uso.', run: () => { focusOn('chain'); setWear(0.6)(); }},
   {d: 6, at: 'wear', title: 'Te avisamos antes', text: 'Sobre 0,75% hay que cambiarla. Antes de hacerlo te consultamos.', run: setWear(0.85)},
   {d: 7, at: 'explode', title: 'Pieza por pieza', text: 'Plato, piñones, roldanas y bielas, cada uno por separado.', run: () => { setWear(0)(); focusOn('all'); S.exploded = true; }},
-  {d: 5, at: 'book', title: 'Tu bici lista', text: 'Mantención full en 2 horas.', run: () => { S.exploded = false; }},
+  {d: 5, at: 'book', title: 'Tu bici lista', text: 'Reserva tu hora en el taller.', run: () => { S.exploded = false; }},
 ];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let tour = true, step = -1, left = 0, quiet = 0, last = performance.now();

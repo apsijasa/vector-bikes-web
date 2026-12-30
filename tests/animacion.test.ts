@@ -26,6 +26,11 @@ describe("animación de la transmisión", () => {
     expect(read("public/animacion/LICENSES.txt")).toContain("MIT License");
   });
 
+  it("no publica un plazo para la mantención", () => {
+    expect(read("animation/main.js")).not.toMatch(/\d+ horas/);
+    expect(page).not.toContain("full en 2 horas");
+  });
+
   it("tiene las imágenes de respaldo", () => {
     for (const file of ["portada.webp", "portada-movil.webp"]) {
       expect(existsSync(join(root, "public/animacion", file)), file).toBe(true);
