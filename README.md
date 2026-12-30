@@ -32,3 +32,8 @@ publica con `npx wrangler deploy` cada cambio en `main`; las demás ramas genera
 - Contenido (servicios, precios, sucursales, horarios): `src/content/site.ts`.
 - Redirecciones: `public/_redirects` (las aplica Cloudflare; cabeceras en `public/_headers`).
 - Diseño: `src/styles/` (monocromo aprobado de Vector Bikes; los tokens en `site.css`).
+
+## Animación de la transmisión
+
+La sección «Así trabaja por dentro» de la portada carga `public/animacion/transmision.html`, generado
+desde `animation/` con `sh animation/build.sh` (requiere el kit Teardown, MIT). No editar el HTML a mano.
