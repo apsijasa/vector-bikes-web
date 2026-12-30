@@ -312,12 +312,12 @@ describe("sucursales", () => {
     expect(page).toContain("href={BOOKING_URL}");
   });
 
-  it("anuncia que Santiago abre en enero de 2027 y no la declara abierta en el schema", () => {
-    expect(BRANCHES[0]!.opensIn).toBeUndefined();
-    expect(BRANCHES[1]!.opensIn).toBe("enero de 2027");
+  it("presenta las dos sucursales como abiertas", () => {
+    for (const branch of BRANCHES) expect(branch.opensIn, branch.name).toBeUndefined();
     const page = read("src/pages/sucursales.astro");
     expect(page).toContain("Abre en {branch.opensIn}");
-    expect(VECTOR_BIKES_SITE.heroLabel).toContain("Dos sucursales · Vitacura y Santiago (desde enero de 2027)");
+    expect(page).not.toContain("2027");
+    expect(VECTOR_BIKES_SITE.heroLabel).toBe("Dos sucursales · Vitacura y Santiago");
     const footer = read("src/layouts/SiteLayout.astro").split("<footer")[1]!.split("</footer>")[0]!;
     for (const section of [read("src/components/Home.astro"), footer]) {
       expect(section).toContain("BRANCHES.map");
@@ -326,8 +326,8 @@ describe("sucursales", () => {
       expect(section).toContain("branch.opensIn");
     }
 
-    expect(VECTOR_BIKES_SITE.branches.description).toContain("desde enero de 2027");
-    // Un local sin abrir no se publica como `BicycleStore` con horario: Google lo daría por abierto.
+    expect(VECTOR_BIKES_SITE.branches.description).not.toContain("2027");
+    // Un local sin abrir (`opensIn`) no se publica como `BicycleStore` con horario: Google lo daría por abierto.
     expect(read("src/layouts/SiteLayout.astro")).toContain("BRANCHES.filter((branch) => !branch.opensIn)");
   });
 

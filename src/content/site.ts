@@ -94,7 +94,6 @@ export const BRANCHES: readonly ShopBranch[] = [
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Chilo%C3%A9+1927+Santiago",
     latitude: -33.471077,
     longitude: -70.645363,
-    opensIn: "enero de 2027",
   },
 ];
 
@@ -166,9 +165,8 @@ export const VECTOR_BIKES_SITE = {
   branches: {
     // Navegacional (dirección y horario): no compite con la portada por "taller de bicicletas".
     title: "Sucursales y horarios | Vector Bikes en Vitacura y Santiago",
-    // Cuando abra Santiago, sacar "desde enero de 2027" junto con el `opensIn`.
     description:
-      "Dirección, horario y teléfono de Vector Bikes: Av. Kennedy 7666, Vitacura, y desde enero de 2027 Chiloé 1927, Santiago. Reserva tu hora en línea.",
+      "Dirección, horario y teléfono de Vector Bikes: Av. Kennedy 7666, Vitacura, y Chiloé 1927, Santiago. Lunes a sábado. Reserva tu hora en línea.",
   },
   privacy: {
     title: "Aviso de privacidad | Vector Bikes",
